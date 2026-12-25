@@ -288,6 +288,10 @@ export const en = {
     },
   },
   orders: {
+    calendar: "Order calendar",
+    estimate: "Estimate: assumes sales stay at their average",
+    chartLabel: "Expected stock over 14 days",
+    limit: (n: number) => `limit ${n}`,
     detailTitle: "Detailed analysis",
     heroTop: "How much to order?",
     heroBottom: "Know it today.",

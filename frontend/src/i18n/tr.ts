@@ -269,6 +269,10 @@ export const tr: Messages = {
     },
   },
   orders: {
+    calendar: "Sipariş takvimi",
+    estimate: "Tahmini: satışlar ortalama hızda sürerse",
+    chartLabel: "14 günlük tahmini stok",
+    limit: (n: number) => `sınır ${n}`,
     detailTitle: "Ayrıntılı analiz",
     heroTop: "Ne kadar sipariş?",
     heroBottom: "Bugün öğren.",

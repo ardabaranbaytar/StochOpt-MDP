@@ -269,6 +269,10 @@ export const de: Messages = {
     },
   },
   orders: {
+    calendar: "Bestellkalender",
+    estimate: "Schätzung: bei durchschnittlichem Absatz",
+    chartLabel: "Erwarteter Bestand in 14 Tagen",
+    limit: (n: number) => `Grenze ${n}`,
     detailTitle: "Detailanalyse",
     heroTop: "Wie viel bestellen?",
     heroBottom: "Heute wissen.",

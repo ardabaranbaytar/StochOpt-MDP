@@ -52,6 +52,12 @@ describe("order list", () => {
     expect(await screen.findByText("2 products need an order")).toBeInTheDocument();
     expect(screen.getByText("167 units")).toBeInTheDocument();
 
+    // the calendar looks two weeks ahead, and a product opens its stock chart
+    expect(screen.getByText("Order calendar")).toBeInTheDocument();
+    expect(screen.getByText("Water 19 L · 167")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ayran" }));
+    expect(screen.getByRole("img", { name: "Expected stock over 14 days" })).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "I ordered Water 19 L" }));
     expect(screen.getByText("1 product needs an order")).toBeInTheDocument();
     expect(screen.getByLabelText("Stock of Water 19 L")).toHaveValue(227);

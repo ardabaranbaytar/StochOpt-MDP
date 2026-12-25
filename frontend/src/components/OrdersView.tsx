@@ -1,6 +1,7 @@
-import { Download, FileUp, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
+import { ChartLine, Download, FileUp, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
+import { forecast } from "@/lib/forecast";
 import { describeError } from "@/i18n/describe-error";
 import { planPortfolio, saveBlob } from "@/lib/api";
 import {
@@ -13,6 +14,8 @@ import {
   saving,
 } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
+import { OrderCalendar } from "./OrderCalendar";
+import { StockChart } from "./StockChart";
 
 const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12, lead_time: 3 };
 
@@ -77,6 +80,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const [isExample, setIsExample] = useState(false);
   const [showCosts, setShowCosts] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [charted, setCharted] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const costsValid =
@@ -165,6 +169,9 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
     .map((p) => ({ plan: p, stock: stock[p.name] ?? "" }))
     .filter((r) => r.stock !== "" && Number(r.stock) >= 0 && orderNow(r.plan, Number(r.stock)) > 0)
     .map((r) => ({ ...r, units: orderNow(r.plan, Number(r.stock)) }));
+  const ahead = planned
+    .filter((p) => (stock[p.name] ?? "") !== "" && Number(stock[p.name]) >= 0)
+    .map((p) => ({ name: p.name, forecast: forecast(p, Number(stock[p.name])) }));
   const missing = planned.filter((p) => (stock[p.name] ?? "") === "").length;
   let headline = o.noneToday;
   if (planned.length === 0) headline = o.nothingPlanned;
@@ -302,6 +309,8 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-12 pt-6 lg:px-8">
       {plans && (
         <>
+          {ahead.length > 0 && <OrderCalendar rows={ahead} />}
+
           <section className={card}>
             <div className="flex justify-between text-xs text-slate-500">
               <span>{o.allProducts}</span>
@@ -315,7 +324,19 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                 return (
                   <li key={p.name} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 sm:grid-cols-[minmax(90px,200px)_minmax(0,1fr)_6rem] py-3 text-sm">
                     <span className="font-semibold text-slate-900">
-                      {p.name}
+                      {p.error || units === "" || p.s === null ? (
+                        p.name
+                      ) : (
+                        <button
+                          type="button"
+                          aria-expanded={charted === p.name}
+                          onClick={() => setCharted(charted === p.name ? null : p.name)}
+                          className="inline-flex items-center gap-1.5 text-left hover:text-brand"
+                        >
+                          <ChartLine className="h-4 w-4 shrink-0 text-brand" aria-hidden />
+                          {p.name}
+                        </button>
+                      )}
                       {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
                       {worse(p) && <span className="block text-xs font-normal text-amber-700">{o.worse}</span>}
                       {(p.pack ?? 1) > 1 && <span className="block text-xs font-normal text-slate-500">{o.rounded(p.pack ?? 1)}</span>}
@@ -349,6 +370,11 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                           className="w-full rounded-lg border border-slate-300 px-2 py-1"
                         />
                       </>
+                    )}
+                    {charted === p.name && p.s !== null && ahead.some((r) => r.name === p.name) && (
+                      <div className="order-last col-span-full">
+                        <StockChart limit={p.s} forecast={ahead.find((r) => r.name === p.name)!.forecast} />
+                      </div>
                     )}
                   </li>
                 );
