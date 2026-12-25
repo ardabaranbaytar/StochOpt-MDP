@@ -19,6 +19,8 @@ const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12,
 const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
 const STOCK_KEY = "stochopt.stock";
 const EXAMPLE_STOCK = [60, 18, 50];
+const LIST_KEY = "stochopt.list";
+const WORSE_BY = 1.02; // the rule of thumb has to win clearly before we warn
 const ghost = "text-blue-600 hover:underline";
 
 /** Stock the visitor typed, kept in this browser only. */
@@ -31,6 +33,33 @@ function savedStock(): Record<string, string> {
   }
 }
 
+interface SavedList {
+  csv: { name: string; text: string };
+  plans: ProductPlan[];
+  costs: OrderCosts;
+}
+
+/** The last list made from the visitor's own file, kept in this browser only. */
+function savedList(): SavedList | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(LIST_KEY) ?? "null") as SavedList | null;
+    return value && Array.isArray(value.plans) && typeof value.csv?.name === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // private browsing or a full store: the data simply lasts until the page is closed
+  }
+}
+
+const worse = (p: ProductPlan) => p.error === null && p.cost > p.simple_cost * WORSE_BY;
+
 const button =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50";
 
@@ -38,9 +67,10 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const { t, f } = useI18n();
   const o = t.orders;
   const input = useRef<HTMLInputElement>(null);
-  const [costs, setCosts] = useState(DEFAULT_COSTS);
-  const [csv, setCsv] = useState<{ name: string; text: string } | null>(null);
-  const [plans, setPlans] = useState<ProductPlan[] | null>(null);
+  const [saved] = useState(savedList);
+  const [costs, setCosts] = useState(saved?.costs ?? DEFAULT_COSTS);
+  const [csv, setCsv] = useState<{ name: string; text: string } | null>(saved?.csv ?? null);
+  const [plans, setPlans] = useState<ProductPlan[] | null>(saved?.plans ?? null);
   const [stock, setStock] = useState<Record<string, string>>(savedStock);
   const [isExample, setIsExample] = useState(false);
   const [showCosts, setShowCosts] = useState(false);
@@ -55,13 +85,15 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
     costs.lead_time >= 0 &&
     costs.lead_time <= 30;
 
-  async function calculate(file: { name: string; text: string }) {
+  async function calculate(file: { name: string; text: string }, example = false) {
     setCsv(file);
     setBusy(true);
     setError(null);
     setPlans(null);
     try {
-      setPlans((await planPortfolio({ ...costs, products: parseSales(file.text) })).products);
+      const result = (await planPortfolio({ ...costs, products: parseSales(file.text) })).products;
+      setPlans(result);
+      if (!example) store(LIST_KEY, { csv: file, plans: result, costs });
     } catch (e) {
       setError(e ?? new Error());
     } finally {
@@ -79,18 +111,25 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   async function tryExample() {
     setIsExample(true);
     setStock(Object.fromEntries(o.exampleProducts.map((name, i) => [name, String(EXAMPLE_STOCK[i])])));
-    await calculate({ name: o.exampleName, text: example() });
+    await calculate({ name: o.exampleName, text: example() }, true);
+  }
+
+  function forget() {
+    store(LIST_KEY, null);
+    store(STOCK_KEY, null);
+    setPlans(null);
+    setCsv(null);
+    setStock({});
+    setIsExample(false);
+    setError(null);
   }
 
   function changeStock(name: string, units: string) {
+    if (Number(units) < 0) return;
     const next = { ...stock, [name]: units };
     setStock(next);
     if (isExample) return; // invented numbers must not overwrite the visitor's own
-    try {
-      localStorage.setItem(STOCK_KEY, JSON.stringify(next));
-    } catch {
-      // private browsing: the numbers simply last until the page is closed
-    }
+    store(STOCK_KEY, next);
   }
 
   const onDrop = (e: DragEvent) => {
@@ -122,11 +161,13 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const planned = plans?.filter((p) => p.error === null) ?? [];
   const toOrder = planned
     .map((p) => ({ plan: p, stock: stock[p.name] ?? "" }))
-    .filter((r) => r.stock !== "" && orderNow(r.plan, Number(r.stock)) > 0)
+    .filter((r) => r.stock !== "" && Number(r.stock) >= 0 && orderNow(r.plan, Number(r.stock)) > 0)
     .map((r) => ({ ...r, units: orderNow(r.plan, Number(r.stock)) }));
   const missing = planned.filter((p) => (stock[p.name] ?? "") === "").length;
-  const headline =
-    toOrder.length > 0 ? o.waiting(toOrder.length) : missing > 0 ? o.enterStock : o.noneToday;
+  let headline = o.noneToday;
+  if (planned.length === 0) headline = o.nothingPlanned;
+  else if (toOrder.length > 0) headline = o.waiting(toOrder.length);
+  else if (missing > 0) headline = o.enterStock;
 
   const costFields = (
     <section className={cn(card, "flex flex-wrap items-end gap-3")}>
@@ -146,7 +187,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
       <button
         type="button"
         disabled={!csv || busy || !costsValid}
-        onClick={() => csv && void calculate(csv)}
+        onClick={() => csv && void calculate(csv, isExample)}
         className={cn(button, "bg-blue-600 text-white hover:bg-blue-700")}
       >
         {o.recalculate}
@@ -248,6 +289,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                   <p className="font-semibold text-slate-900">{plan.name}</p>
                   <p className="my-1 text-4xl font-bold text-slate-900">{o.units(order)}</p>
                   <p className="mb-3 text-[13px] text-rose-700">{o.stockLine(Number(units), plan.s ?? 0)}</p>
+                  {worse(plan) && <p className="mb-3 text-[13px] text-amber-700">{o.worse}</p>}
                   <button
                     type="button"
                     aria-label={o.orderedFor(plan.name)}
@@ -276,6 +318,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                     <span className="font-semibold text-slate-900">
                       {p.name}
                       {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
+                      {worse(p) && <span className="block text-xs font-normal text-amber-700">{o.worse}</span>}
                     </span>
                     {p.error ? (
                       <span className="col-span-2 text-amber-700">{o.productErrors[p.error]}</span>
@@ -300,6 +343,8 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                           min={0}
                           value={units}
                           aria-label={o.stockFor(p.name)}
+                          // stock cannot be negative: the minus sign never reaches the field
+                          onKeyDown={(e) => e.key === "-" && e.preventDefault()}
                           onChange={(e) => changeStock(p.name, e.target.value)}
                           className="w-full rounded-lg border border-slate-300 px-2 py-1"
                         />
@@ -330,6 +375,9 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
               </button>
               <button type="button" onClick={download} className={cn(ghost, "inline-flex items-center gap-1")}>
                 <Download className="h-4 w-4" aria-hidden /> {o.download}
+              </button>
+              <button type="button" onClick={forget} className={ghost}>
+                {o.forget}
               </button>
               <button type="button" onClick={onDetails} className={ghost}>
                 {o.details}

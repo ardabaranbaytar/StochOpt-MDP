@@ -40,6 +40,12 @@ describe("parseSales", () => {
     expect(code("date,product,quantity\n")).toEqual(["empty", undefined]);
   });
 
+  it("accepts common column titles in capitals and in other words", () => {
+    for (const header of ["DATE;PRODUCT;QUANTITY", "Satış Tarihi;Ürün Adı;Satış_Adedi", "TARİH;ÜRÜN;MİKTAR", "DATUM;ARTIKEL;MENGE"]) {
+      expect(parseSales(`${header}\n2026-01-01;x;1\n2026-01-02;x;2`)).toEqual([{ name: "x", sales: [1, 2] }]);
+    }
+  });
+
   it("reads its own example file", () => {
     const products = parseSales(exampleCsv("date;product;quantity", ["a", "b", "c"]));
     expect(products.map((p) => p.sales.length)).toEqual([120, 120, 120]);

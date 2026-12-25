@@ -269,6 +269,9 @@ export const de: Messages = {
     },
   },
   orders: {
+    nothingPlanned: "Kein Produkt konnte berechnet werden",
+    worse: "Hier war die einfache Regel früher günstiger",
+    forget: "Liste löschen",
     costsButton: "Kosten",
     today: "Heute",
     waiting: (n: number) => (n === 1 ? "1 Produkt muss bestellt werden" : `${n} Produkte müssen bestellt werden`),
@@ -309,7 +312,7 @@ export const de: Messages = {
     cheaper: (p: string) => `${p} günstiger`,
     dearer: (p: string) => `${p} teurer`,
     stockouts: (before: number, after: number) => `Tage ohne Ware: ${before} → ${after}`,
-    footnote: "Verglichen an den letzten 30 % deiner Tage mit: zwei Wochen Absatz bestellen, wenn noch 3 Tage Bestand (plus Lieferzeit) da sind. Deine Datei wird nicht gespeichert.",
+    footnote: "Verglichen an den letzten 30 % deiner Tage mit: zwei Wochen Absatz bestellen, wenn noch 3 Tage Bestand (plus Lieferzeit) da sind. Der Server speichert deine Datei nicht; die Liste bleibt nur in diesem Browser.",
     download: "Liste herunterladen",
     productErrors: {
       short: "Mindestens 30 Verkaufstage sind nötig.",

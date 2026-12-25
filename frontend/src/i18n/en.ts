@@ -288,6 +288,9 @@ export const en = {
     },
   },
   orders: {
+    nothingPlanned: "No product could be calculated",
+    worse: "The simple rule was cheaper here in the past",
+    forget: "Delete list",
     costsButton: "Costs",
     today: "Today",
     waiting: (n: number) => (n === 1 ? "1 product needs an order" : `${n} products need an order`),
@@ -328,7 +331,7 @@ export const en = {
     cheaper: (p: string) => `${p} cheaper`,
     dearer: (p: string) => `${p} dearer`,
     stockouts: (before: number, after: number) => `Days out of stock: ${before} → ${after}`,
-    footnote: "Compared on the last 30% of your days with: order two weeks of sales when 3 days of stock (plus delivery time) are left. Your file is not stored.",
+    footnote: "Compared on the last 30% of your days with: order two weeks of sales when 3 days of stock (plus delivery time) are left. The server does not store your file; the list stays in this browser only.",
     download: "Download list",
     productErrors: {
       short: "At least 30 days of sales are needed.",

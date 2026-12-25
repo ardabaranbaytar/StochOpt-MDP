@@ -40,11 +40,23 @@ export class SalesError extends Error {
   }
 }
 
+// Written without accents: titles are folded the same way before they are compared.
 const COLUMNS = {
-  date: ["tarih", "date", "datum"],
-  name: ["ürün", "urun", "product", "produkt", "artikel"],
-  qty: ["adet", "miktar", "quantity", "qty", "menge"],
+  date: ["tarih", "satis tarihi", "islem tarihi", "date", "sales date", "order date", "datum", "verkaufsdatum"],
+  name: ["urun", "urun adi", "stok adi", "mal adi", "product", "product name", "item", "item name", "produkt", "produktname", "artikel", "bezeichnung"],
+  qty: ["adet", "miktar", "satis adedi", "satis miktari", "quantity", "qty", "units", "units sold", "menge", "anzahl", "stuck"],
 };
+
+/** "SATIŞ_ADEDİ", "Satış adedi" and "satis adedi" are the same title; so are "QUANTITY" and "quantity". */
+function fold(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/ı/g, "i")
+    .replace(/[\s_]+/g, " ")
+    .trim();
+}
 
 const DAY_MS = 86_400_000;
 
@@ -65,7 +77,7 @@ export function parseSales(text: string): ProductSales[] {
   const header = lines[0] ?? "";
   const separator = header.includes(";") ? ";" : header.includes("\t") ? "\t" : ",";
   const cells = (line: string) => line.split(separator).map((c) => c.trim().replace(/^"|"$/g, ""));
-  const titles = cells(header).map((c) => c.toLocaleLowerCase("tr"));
+  const titles = cells(header).map(fold);
   const find = (names: string[]) => titles.findIndex((title) => names.includes(title));
   const [date, name, qty] = [find(COLUMNS.date), find(COLUMNS.name), find(COLUMNS.qty)];
   if (date < 0 || name < 0 || qty < 0) throw new SalesError("columns");

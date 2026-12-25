@@ -37,6 +37,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const reply = (products: unknown[]) =>
+  vi.fn(() => Promise.resolve(new Response(JSON.stringify({ products }), { headers: { "content-type": "application/json" } })));
+
+const ownFile = () =>
+  new File(["date;product;quantity\n2026-01-01;Water 19 L;5\n2026-01-02;Water 19 L;6"], "shop.csv", { type: "text/csv" });
+
 describe("order list", () => {
   it("shows what to order, and an order made leaves the list", async () => {
     const user = userEvent.setup();
@@ -51,5 +57,39 @@ describe("order list", () => {
     expect(screen.getByLabelText("Stock of Water 19 L")).toHaveValue(227);
     // sample numbers are never written over the visitor's own
     expect(localStorage.getItem("stochopt.stock")).toBeNull();
+    expect(localStorage.getItem("stochopt.list")).toBeNull();
+  });
+
+  it("keeps the list of an own file across visits until it is deleted", async () => {
+    const user = userEvent.setup();
+    const first = render(<App />);
+    await user.upload(screen.getByLabelText("Choose file"), ownFile());
+    await user.type(await screen.findByLabelText("Stock of Water 19 L"), "-60");
+    expect(screen.getByLabelText("Stock of Water 19 L")).toHaveValue(60); // the minus sign is refused
+    first.unmount();
+
+    render(<App />);
+    expect(screen.getByText("167 units")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete list" }));
+    expect(screen.getByText("Drop your sales file here")).toBeInTheDocument();
+    expect(localStorage.getItem("stochopt.list")).toBeNull();
+    expect(localStorage.getItem("stochopt.stock")).toBeNull();
+  });
+
+  it("does not say there is nothing to order when nothing could be calculated", async () => {
+    vi.stubGlobal("fetch", reply([{ ...plan("Milk", 0, 0), error: "short", s: null, S: null }]));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(screen.getByLabelText("Choose file"), ownFile());
+    expect(await screen.findByText("No product could be calculated")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing to order today")).not.toBeInTheDocument();
+  });
+
+  it("warns when the simple rule would have been cheaper", async () => {
+    vi.stubGlobal("fetch", reply([{ ...plan("Water 19 L", 82, 227), cost: 130, simple_cost: 100 }]));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(screen.getByLabelText("Choose file"), ownFile());
+    expect(await screen.findByText("The simple rule was cheaper here in the past")).toBeInTheDocument();
   });
 });

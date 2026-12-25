@@ -269,6 +269,9 @@ export const tr: Messages = {
     },
   },
   orders: {
+    nothingPlanned: "Hiçbir ürün hesaplanamadı",
+    worse: "Bu üründe geçmişte basit kural daha ucuzdu",
+    forget: "Listeyi sil",
     costsButton: "Maliyetler",
     today: "Bugün",
     waiting: (n: number) => `${n} ürün sipariş bekliyor`,
@@ -309,7 +312,7 @@ export const tr: Messages = {
     cheaper: (p: string) => `${p} daha ucuz`,
     dearer: (p: string) => `${p} daha pahalı`,
     stockouts: (before: number, after: number) => `Mal kalmayan gün: ${before} → ${after}`,
-    footnote: "Günlerinin son %30'unda şu kuralla karşılaştırıldı: 3 günlük (artı teslimat süresi) stok kalınca 2 haftalık sipariş ver. Dosyan saklanmaz.",
+    footnote: "Günlerinin son %30'unda şu kuralla karşılaştırıldı: 3 günlük (artı teslimat süresi) stok kalınca 2 haftalık sipariş ver. Dosyan sunucuda saklanmaz; liste yalnızca bu tarayıcıda durur.",
     download: "Listeyi indir",
     productErrors: {
       short: "En az 30 günlük satış gerekli.",
