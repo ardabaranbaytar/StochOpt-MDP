@@ -71,7 +71,7 @@ export function PolicyTab({ opt, leadTime }: { opt: OptimizeResponse; leadTime: 
               <YAxis yAxisId="v" width={52} tickFormatter={(v: number) => f.num(v, 0)} {...axisProps} />
               <YAxis yAxisId="q" orientation="right" width={36} allowDecimals={false} {...axisProps} />
               <Tooltip
-                cursor={{ stroke: "#CBD5E1" }}
+                cursor={{ stroke: "#5c7a68" }}
                 content={
                   <ChartTooltip
                     labelFormat={(x) => t.policy.tooltipStock(Number(x))}
@@ -82,7 +82,7 @@ export function PolicyTab({ opt, leadTime }: { opt: OptimizeResponse; leadTime: 
                   />
                 }
               />
-              <Bar yAxisId="q" dataKey="order" fill="#BFDBFE" radius={[1, 1, 0, 0]} isAnimationActive={false} />
+              <Bar yAxisId="q" dataKey="order" fill="#6b6a45" radius={[1, 1, 0, 0]} isAnimationActive={false} />
               {opt.s !== null && (
                 <ReferenceLine
                   yAxisId="v"

@@ -1,4 +1,4 @@
-import { ChartLine, Download, FileUp, Loader2, Settings2, TriangleAlert, Truck, Upload, Warehouse } from "lucide-react";
+import { ChartLine, Download, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { dayLabel, forecast } from "@/lib/forecast";
@@ -14,6 +14,8 @@ import {
   saving,
 } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
+import { Opening } from "./Opening";
+import { ShelfStory } from "./ShelfStory";
 import { StockChart } from "./StockChart";
 
 const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12, lead_time: 3 };
@@ -303,6 +305,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
   return (
     <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col pb-12">
+      <Opening />
       <input
         ref={input}
         type="file"
@@ -346,24 +349,22 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
           </section>
           {showCosts && <div className="mx-auto w-full max-w-[1000px] px-4 pt-6">{costFields}</div>}
 
-          <section className="grid bg-[#1f3a30] md:grid-cols-2">
-            <div className="min-h-72 bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center" role="img" aria-label={o.photoJars} />
-            <div className="flex flex-col justify-center px-8 py-16 text-center">
+          <ShelfStory />
+
+          <section className="grid md:grid-cols-2">
+            <div className="min-h-80 bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center" role="img" aria-label={o.photoJars} />
+            <div className="flex flex-col items-center justify-center gap-6 bg-[#1f3a30] px-8 py-16 text-center">
               <p className="font-serif text-4xl leading-tight sm:text-5xl">
                 {o.sloganTop}
                 <span className="block italic">{o.sloganBottom}</span>
               </p>
+              <button type="button" disabled={busy || !costsValid} onClick={() => input.current?.click()} className={cn(photoButton, "bg-[#f7f5ee] text-[#14261f] hover:bg-white/90")}>
+                {o.choose}
+              </button>
             </div>
           </section>
 
-          <ul className="mx-auto grid w-full max-w-[1000px] gap-4 px-4 py-12 sm:grid-cols-3">
-            {[FileUp, Warehouse, Truck].map((Icon, i) => (
-              <li key={o.steps[i]} className="flex flex-col items-center gap-4 border border-line px-4 py-10 text-center">
-                <Icon className="h-9 w-9" strokeWidth={1} aria-hidden />
-                <span className="font-serif text-2xl">{o.steps[i]}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="py-8 text-center text-xs font-semibold uppercase tracking-[0.4em] text-slate-400">{o.lastChapter}</p>
           <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
             {o.details}
           </button>

@@ -21,7 +21,6 @@ body,
 
 html,
 body {
-  overflow-y: auto;
   scroll-behavior: smooth;
   background-color: #f6f7f8 !important;
   color: #17202a;
@@ -32,15 +31,6 @@ body {
   color: #17202a;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-}
-
-/* The detailed analysis speaks in Tailwind "blue"; inside this scope that is the accent. */
-.brand-scope {
-  --color-blue-50: #e7f2ef;
-  --color-blue-200: #b7d8d0;
-  --color-blue-500: #17806c;
-  --color-blue-600: #0f6656;
-  --color-blue-700: #0a4d41;
 }
 
 /*
@@ -60,8 +50,25 @@ body {
   --color-slate-600: #c9d6cc;
   --color-slate-700: #e2e8e1;
   --color-slate-900: #f7f5ee;
+  --color-slate-200: #3a5647;
+  --color-slate-800: #eceadf;
+  --color-blue-50: #2f4a3c;
+  --color-blue-200: #6b6a45;
+  --color-blue-500: #e3cf96;
+  --color-blue-600: #e3cf96;
+  --color-blue-700: #f0dfae;
   --color-rose-50: #4a2420;
+  --color-rose-200: #7a3d34;
+  --color-rose-600: #ff9d8a;
   --color-rose-700: #ffc2b5;
+  --color-emerald-50: #1f4535;
+  --color-emerald-200: #3c7158;
+  --color-emerald-600: #8fd6a8;
+  --color-emerald-700: #a8e6bf;
+  --color-amber-50: #44391f;
+  --color-amber-200: #7a6730;
+  --color-amber-500: #e3b95a;
+  --color-amber-700: #f0d595;
   background: #14261f;
   color: #f1efe6;
   color-scheme: dark;
@@ -70,6 +77,19 @@ body {
 .showroom h2,
 .showroom h3 {
   font-family: var(--font-serif);
+}
+
+/* Opening titles: the line, then the name, then the black lifts off the photograph. */
+.opening { animation: opening-lift 2.9s ease forwards; }
+.opening-line { animation: opening-in 0.8s ease 0.1s both; }
+.opening-title { animation: opening-in 1s ease 0.8s both; }
+@keyframes opening-in {
+  from { opacity: 0; transform: translateY(12px); letter-spacing: 0.08em; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes opening-lift {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
 }
 
 .tabular {

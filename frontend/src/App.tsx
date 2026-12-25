@@ -53,12 +53,18 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
   return (
     <>
       <Header status={status} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
-      <div className="brand-scope flex w-full flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-4 pt-5 lg:px-8">
-        <button type="button" onClick={onBack} className="self-start text-sm font-semibold text-brand hover:underline">
-          {t.orders.back}
-        </button>
-        <h2 className="text-2xl font-semibold text-slate-900">{t.orders.detailTitle}</h2>
+      <div className="flex w-full flex-1 flex-col">
+      <section className="relative bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center px-4 py-12 text-center text-[#f7f5ee]">
+        <div aria-hidden className="absolute inset-0 bg-[#0b1a14]/75" />
+        <div className="relative flex flex-col items-center gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.4em]">{t.orders.lastChapter}</p>
+          <h2 className="font-serif text-5xl italic sm:text-7xl">{t.orders.detailTitle}</h2>
+          <button type="button" onClick={onBack} className="text-sm underline-offset-4 hover:underline">
+            {t.orders.back}
+          </button>
+        </div>
+      </section>
+      <div className="mx-auto w-full max-w-[1400px] px-4 pt-5 lg:px-8">
         <KpiRow result={result} />
       </div>
       <div className="mx-auto grid w-full max-w-[1400px] items-start gap-4 px-4 pb-12 pt-4 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-8">
@@ -119,11 +125,19 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
 function Pages() {
   const [details, setDetails] = useState(false);
   const status = useApiStatus();
-  if (details) return <Console status={status} onBack={() => setDetails(false)} />;
+  if (details)
+    return (
+      <div className="showroom flex min-h-screen w-full flex-col">
+        <Console status={status} onBack={() => setDetails(false)} />
+      </div>
+    );
   return (
     <div className="showroom flex min-h-screen w-full flex-col">
       <PlainHeader status={status} />
-      <OrdersView onDetails={() => setDetails(true)} />
+      <OrdersView onDetails={() => {
+        setDetails(true);
+        window.scrollTo?.(0, 0);
+      }} />
     </div>
   );
 }

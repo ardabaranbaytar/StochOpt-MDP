@@ -1,9 +1,9 @@
 export const COLORS = {
-  primary: "#0F6656", // cobalt: main policy series / actions
-  mdp: "#059669", // emerald: S threshold / success
-  threshold: "#F59E0B", // amber
-  baseline: "#94A3B8", // neutral grey: benchmark series
-  danger: "#DC2626", // red: s threshold / shortage
-  grid: "#E2E8F0",
-  axis: "#64748B",
+  primary: "#E3CF96", // cobalt: main policy series / actions
+  mdp: "#8FD6A8", // emerald: S threshold / success
+  threshold: "#E3B95A", // amber
+  baseline: "#93A99B", // neutral grey: benchmark series
+  danger: "#FF9D8A", // red: s threshold / shortage
+  grid: "#3A5647",
+  axis: "#ADC0B3",
 } as const;

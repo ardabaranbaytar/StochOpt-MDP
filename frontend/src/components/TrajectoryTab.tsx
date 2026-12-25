@@ -36,7 +36,7 @@ export function toPoints(t: Trajectory): Point[] {
 /** Order marker: white dot with a cobalt ring. */
 function OrderDot({ cx, cy }: { cx?: number; cy?: number }) {
   if (cx === undefined || cy === undefined) return null;
-  return <circle cx={cx} cy={cy} r={3.5} fill="#fff" stroke={COLORS.primary} strokeWidth={1.5} />;
+  return <circle cx={cx} cy={cy} r={3.5} fill="#1f3a30" stroke={COLORS.primary} strokeWidth={1.5} />;
 }
 
 const axisProps = {
@@ -116,9 +116,9 @@ export function TrajectoryTab({
                 }
               />
               {lo < 0 && (
-                <ReferenceArea y1={Math.floor(lo * 1.1)} y2={0} fill="#FEF2F2" fillOpacity={1} ifOverflow="hidden" />
+                <ReferenceArea y1={Math.floor(lo * 1.1)} y2={0} fill="#4a2420" fillOpacity={1} ifOverflow="hidden" />
               )}
-              <ReferenceLine y={0} stroke="#CBD5E1" />
+              <ReferenceLine y={0} stroke="#5c7a68" />
               {opt.s !== null && (
                 <ReferenceLine
                   y={opt.s}
