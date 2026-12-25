@@ -202,14 +202,14 @@ export const de: Messages = {
       saving: "Wie viel günstiger (−) oder teurer (+) als Bestellung mit fester Menge (EOQ).",
     },
     rules: {
-      mdp: { name: "MDP (s, S)", tag: "Beste", spec: "Beste vom Rechenverfahren gefundene Regel" },
+      mdp: { name: "Empfohlen", tag: "Beste", spec: "Beste vom Rechenverfahren gefundene Regel" },
       basestock: {
-        name: "Base-Stock",
+        name: "Auf Niveau auffüllen",
         tag: "Einfach",
         spec: "Einfache Regel: jeden Tag auf einen festen Bestand auffüllen",
       },
       static_eoq: {
-        name: "Static EOQ",
+        name: "Feste Menge",
         tag: "Klassisch",
         spec: "Lehrbuchregel: immer dieselbe Menge bestellen",
       },

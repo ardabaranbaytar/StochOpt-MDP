@@ -66,19 +66,16 @@ export function NumberField({
 
 const GROUP_TITLE = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500";
 
-const GROUP_NOTE = "text-[11px] leading-snug text-slate-500";
-
-function Group({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <div className={cn(GROUP_TITLE, "mb-1")}>{title}</div>
-      <p className={cn(GROUP_NOTE, "mb-2")}>{description}</p>
+      <div className={GROUP_TITLE}>{title}</div>
       <div className="grid grid-cols-2 gap-2">{children}</div>
     </div>
   );
 }
 
-function CollapsibleGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function CollapsibleGroup({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -92,10 +89,7 @@ function CollapsibleGroup({ title, description, children }: { title: string; des
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <>
-          <p className={cn(GROUP_NOTE, "mb-2 mt-1")}>{description}</p>
-          <div className="grid grid-cols-2 gap-2">{children}</div>
-        </>
+        <div className="mt-2 grid grid-cols-2 gap-2">{children}</div>
       )}
     </div>
   );
@@ -210,7 +204,6 @@ export function Sidebar({
   loading,
   errors,
   open,
-  lastRun,
 }: {
   form: FormValues;
   onChange: (patch: Partial<FormValues>) => void;
@@ -218,8 +211,6 @@ export function Sidebar({
   loading: boolean;
   errors: FormError[];
   open: boolean;
-  /** When the last live calculation finished; null while the example results are shown. */
-  lastRun: Date | null;
 }) {
   const { t, f } = useI18n();
   const set = <K extends keyof FormValues>(k: K) => (v: FormValues[K]) => onChange({ [k]: v });
@@ -245,7 +236,6 @@ export function Sidebar({
             {DISTRIBUTIONS.map((d) => {
               const on = form.demandType === d;
               const plain = d === "poisson" ? t.settings.demand.steady : t.settings.demand.variable;
-              const tech = d === "poisson" ? t.settings.demand.steadyTech : t.settings.demand.variableTech;
               return (
                 <button
                   key={d}
@@ -261,13 +251,9 @@ export function Sidebar({
                   )}
                 >
                   <span className="block text-[12.5px] font-semibold">{plain}</span>
-                  <span className="block font-mono text-[10px] opacity-70">{tech}</span>
                 </button>
               );
             })}
-          </div>
-          <div className="mt-2 font-mono text-[11px] leading-normal text-slate-500">
-            {t.settings.demand.summary(f.num(form.mu, 2), f.num(nb ? form.variance : form.mu, 2))}
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <NumberField {...t.settings.demand.mean} value={form.mu} onChange={set("mu")} step={0.5} min={0} />
@@ -275,21 +261,21 @@ export function Sidebar({
           </div>
         </div>
 
-        <Group title={t.settings.costs.title} description={t.settings.costs.description}>
+        <Group title={t.settings.costs.title}>
           <NumberField {...t.settings.costs.setup} value={form.setup} onChange={set("setup")} min={0} />
           <NumberField {...t.settings.costs.unitOrder} value={form.unitOrder} onChange={set("unitOrder")} step={0.5} min={0} />
           <NumberField {...t.settings.costs.holding} value={form.holding} onChange={set("holding")} step={0.5} min={0} />
           <NumberField {...t.settings.costs.shortage} value={form.shortage} onChange={set("shortage")} step={0.5} min={0} />
+          <NumberField {...t.settings.planning.leadTime} value={form.leadTime} onChange={set("leadTime")} min={0} max={30} />
         </Group>
 
-        <Group title={t.settings.planning.title} description={t.settings.planning.description}>
+        <CollapsibleGroup title={t.settings.planning.title}>
           <NumberField {...t.settings.planning.gamma} value={form.gamma} onChange={set("gamma")} step={0.01} min={0} max={0.995} />
-          <NumberField {...t.settings.planning.leadTime} value={form.leadTime} onChange={set("leadTime")} min={0} max={30} />
           <NumberField {...t.settings.planning.maxBacklog} value={form.maxBacklog} onChange={set("maxBacklog")} step={5} min={0} />
           <NumberField {...t.settings.planning.capacity} value={form.capacity} onChange={set("capacity")} step={5} min={1} />
-        </Group>
+        </CollapsibleGroup>
 
-        <CollapsibleGroup title={t.settings.simulation.title} description={t.settings.simulation.description}>
+        <CollapsibleGroup title={t.settings.simulation.title}>
           <NumberField {...t.settings.simulation.horizon} value={form.horizon} onChange={set("horizon")} step={30} min={1} />
           <NumberField {...t.settings.simulation.replications} value={form.replications} onChange={set("replications")} step={50} min={2} />
           <NumberField {...t.settings.simulation.seed} value={form.seed} onChange={set("seed")} min={0} />
@@ -334,13 +320,6 @@ export function Sidebar({
           </button>
         </div>
 
-        <div className="border-t border-slate-100 pt-3 font-mono text-[10.5px] leading-relaxed text-slate-400">
-          {t.settings.footer.method}: {t.settings.footer.methodValue}
-          <br />
-          {t.settings.footer.levels}: {form.maxBacklog + form.capacity + 1} · {t.settings.footer.days}: {form.horizon}
-          <br />
-          {t.settings.footer.last}: {lastRun ? f.time(lastRun) : t.settings.footer.example}
-        </div>
       </div>
     </aside>
   );

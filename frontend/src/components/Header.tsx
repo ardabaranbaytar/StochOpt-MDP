@@ -79,13 +79,13 @@ export function Header({
           type="button"
           onClick={onToggleSidebar}
           aria-label={t.header.toggleSettings}
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+          className={cn("rounded-lg p-1.5 lg:hidden", brand ? "text-white hover:bg-white/10" : "text-slate-500 hover:bg-slate-100")}
         >
           <Menu className="h-5 w-5" />
         </button>
         )}
         <div className="flex items-center gap-2.5">
-          <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg shadow-[0_2px_10px_rgba(37,99,235,0.35)]" />
+          <img src="/favicon.svg" alt="" className={cn("h-8 w-8 rounded-lg", brand && "ring-2 ring-white/70")} />
           <h1 className={cn("text-2xl font-bold tracking-tight", brand ? "text-white" : "text-slate-900")}>StochOpt Enterprise</h1>
           <span className="hidden rounded-[5px] border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 sm:inline-block">
             v1.1.0

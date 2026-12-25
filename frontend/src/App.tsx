@@ -28,7 +28,6 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [lastRun, setLastRun] = useState<Date | null>(null);
   const [isDemo, setIsDemo] = useState(true);
   const [result, setResult] = useState<AnalysisResult>(getDemoResult);
 
@@ -44,7 +43,6 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
       const [opt, sim] = await Promise.all([optimize(toOptimizeRequest(form)), simulate(request)]);
       setResult({ request, optimize: opt, simulate: sim, solveMs: Math.max(1, Math.round(performance.now() - t0)) });
       setIsDemo(false);
-      setLastRun(new Date());
     } catch (e) {
       setError(e ?? new Error());
     } finally {
@@ -75,7 +73,6 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
           loading={loading}
           errors={errors}
           open={sidebarOpen}
-          lastRun={lastRun}
         />
         <main className="flex min-w-0 flex-col gap-5">
           <section className="min-w-0 rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]">

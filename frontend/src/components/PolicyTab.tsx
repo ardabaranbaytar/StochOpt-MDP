@@ -38,7 +38,6 @@ export function PolicyTab({ opt, leadTime }: { opt: OptimizeResponse; leadTime: 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-slate-900">{t.policy.title}</div>
-          <div className="mt-0.5 text-[12.5px] text-slate-500">{t.policy.hint}</div>
         </div>
         <div className="flex items-center gap-3.5 text-xs text-slate-600">
           <span className="flex items-center gap-1.5">
@@ -113,11 +112,6 @@ export function PolicyTab({ opt, leadTime }: { opt: OptimizeResponse; leadTime: 
       <div className="mt-3 flex flex-wrap gap-2.5">
         <span className={CHIP}>
           {point ? t.policy.chip(point.x, f.num(point.value, 1), point.order) : t.policy.chipIdle}
-        </span>
-        <span className={CHIP}>{t.policy.rule}</span>
-        <span className={CHIP}>
-          {t.policy.solved(opt.iterations, opt.residual.toExponential(1))}
-          {opt.is_s_S_optimal ? "" : t.policy.notPure}
         </span>
       </div>
     </div>

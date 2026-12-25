@@ -202,14 +202,14 @@ export const tr: Messages = {
       saving: "Sabit miktarlı siparişe (EOQ) göre ne kadar ucuz (−) ya da pahalı (+) olduğu.",
     },
     rules: {
-      mdp: { name: "MDP (s, S)", tag: "En iyi", spec: "Çözücünün bulduğu en iyi kural" },
+      mdp: { name: "Önerilen", tag: "En iyi", spec: "Çözücünün bulduğu en iyi kural" },
       basestock: {
-        name: "Base-Stock",
+        name: "Seviyeye tamamla",
         tag: "Basit",
         spec: "Basit kural: her gün sabit bir seviyeye tamamla",
       },
       static_eoq: {
-        name: "Static EOQ",
+        name: "Sabit miktar",
         tag: "Klasik",
         spec: "Ders kitabı kuralı: hep aynı miktarı sipariş et",
       },

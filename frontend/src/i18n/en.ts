@@ -217,17 +217,17 @@ export const en = {
     },
     rules: {
       mdp: {
-        name: "MDP (s, S)",
+        name: "Recommended",
         tag: "Best",
         spec: "Best rule found by the solver",
       } satisfies RuleText,
       basestock: {
-        name: "Base-Stock",
+        name: "Fill to a level",
         tag: "Simple",
         spec: "Simple rule: top up to a fixed level every day",
       } satisfies RuleText,
       static_eoq: {
-        name: "Static EOQ",
+        name: "Fixed quantity",
         tag: "Classic",
         spec: "Textbook rule: always order the same amount",
       } satisfies RuleText,

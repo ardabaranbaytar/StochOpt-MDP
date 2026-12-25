@@ -77,7 +77,6 @@ export function TrajectoryTab({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-slate-900">{tt.title(data.length)}</div>
-          <div className="mt-0.5 max-w-2xl text-[12.5px] text-slate-500">{tt.hint}</div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-600">
           <span className="flex items-center gap-1.5">

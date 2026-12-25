@@ -93,9 +93,9 @@ describe("App", () => {
       expect(screen.getAllByTestId("kpi-value").map((v) => v.textContent)).toEqual(["32.0%", "s=3 S=9", "90.0%", "99.0%"]),
     );
     expect(screen.queryByText(/Example results/)).not.toBeInTheDocument();
-    expect(screen.getByText("MDP (s, S)")).toBeInTheDocument();
-    expect(screen.getByText("Base-Stock")).toBeInTheDocument();
-    expect(screen.getByText("Static EOQ")).toBeInTheDocument();
+    expect(screen.getByText("Recommended")).toBeInTheDocument();
+    expect(screen.getByText("Fill to a level")).toBeInTheDocument();
+    expect(screen.getByText("Fixed quantity")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download CSV/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download PDF/ })).toBeInTheDocument();
 
@@ -114,7 +114,6 @@ describe("App", () => {
 
     await user.click(screen.getByRole("tab", { name: /Ordering rule/ }));
     expect(screen.getByText("Best order size for each stock level")).toBeInTheDocument();
-    expect(screen.getByText(/Solved in 42 rounds/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /Stock over time/ }));
     expect(screen.getByText(/Stock level over time · 4 days/)).toBeInTheDocument();

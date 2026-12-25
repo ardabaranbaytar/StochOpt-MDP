@@ -197,6 +197,13 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
     </section>
   );
 
+  const errorBox = error !== null && (
+    <div role="alert" className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      {message(error)}
+    </div>
+  );
+
   return (
     <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col bg-[#eef0fb]">
       <input
@@ -243,6 +250,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                     {o.tryExample}
                   </button>
                 </div>
+                {errorBox}
                 <button
                   type="button"
                   onClick={() => saveBlob(new Blob(["\uFEFF" + example()], { type: "text/csv" }), o.exampleName)}
@@ -259,12 +267,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
               <Loader2 className="h-4 w-4 animate-spin text-lime" aria-hidden /> {o.busy}
             </p>
           )}
-          {error !== null && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              {message(error)}
-            </div>
-          )}
+          {plans && errorBox}
 
           {plans && (
             <section>
