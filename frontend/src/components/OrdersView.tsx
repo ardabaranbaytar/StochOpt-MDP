@@ -16,12 +16,14 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12, lead_time: 3 };
 
-const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
+const card = "rounded-2xl bg-white p-5 shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]";
 const STOCK_KEY = "stochopt.stock";
 const EXAMPLE_STOCK = [60, 18, 50];
 const LIST_KEY = "stochopt.list";
 const WORSE_BY = 1.02; // the rule of thumb has to win clearly before we warn
-const ghost = "text-blue-600 hover:underline";
+const ghost = "font-semibold text-brand hover:underline";
+const onBand = "border border-white/30 text-white hover:bg-white/10";
+const lime = "bg-lime text-slate-900 hover:brightness-95";
 
 /** Stock the visitor typed, kept in this browser only. */
 function savedStock(): Record<string, string> {
@@ -170,7 +172,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   else if (missing > 0) headline = o.enterStock;
 
   const costFields = (
-    <section className={cn(card, "flex flex-wrap items-end gap-3")}>
+    <section className={cn(card, "flex flex-wrap items-end gap-3 text-slate-900")}>
       {(["order_cost", "holding", "shortage", "lead_time"] as const).map((key) => (
         <label key={key} className="flex min-w-40 flex-1 flex-col gap-1 text-[13px] font-medium text-slate-700">
           {o.costs[key]}
@@ -188,7 +190,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         type="button"
         disabled={!csv || busy || !costsValid}
         onClick={() => csv && void calculate(csv, isExample)}
-        className={cn(button, "bg-blue-600 text-white hover:bg-blue-700")}
+        className={cn(button, "bg-brand text-white hover:bg-brand-deep")}
       >
         {o.recalculate}
       </button>
@@ -196,11 +198,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   );
 
   return (
-    <main
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
-      className="mx-auto flex w-full max-w-[1560px] flex-col gap-5 px-4 pb-12 pt-5 lg:px-6"
-    >
+    <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col bg-[#eef0fb]">
       <input
         ref={input}
         type="file"
@@ -213,96 +211,94 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {plans && (
-          <button type="button" onClick={() => input.current?.click()} className={cn(button, "mr-auto border border-slate-300 bg-white text-slate-700 hover:bg-slate-100")}>
-            <Upload className="h-4 w-4" aria-hidden /> {csv?.name}
-          </button>
-        )}
-        <button
-          type="button"
-          aria-expanded={showCosts}
-          onClick={() => setShowCosts(!showCosts)}
-          className={cn(button, "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100")}
-        >
-          <Settings2 className="h-4 w-4" aria-hidden /> {o.costsButton}
-        </button>
-      </div>
-      {showCosts && costFields}
-
-      {!plans && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-14 text-center">
-          <FileUp className="h-7 w-7 text-blue-600" aria-hidden />
-          <h2 className="text-lg font-bold text-slate-900">{o.title}</h2>
-          <p className="text-sm text-slate-500">{o.columns}</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              disabled={busy || !costsValid}
-              onClick={() => input.current?.click()}
-              className={cn(button, "bg-blue-600 text-white hover:bg-blue-700")}
-            >
-              {o.choose}
-            </button>
-            <button
-              type="button"
-              disabled={busy || !costsValid}
-              onClick={() => void tryExample()}
-              className={cn(button, "border border-slate-300 text-slate-700 hover:bg-slate-100")}
-            >
-              {o.tryExample}
+      <div className="bg-brand pb-10 pt-6 text-white">
+        <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 lg:px-8">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {plans && (
+              <button type="button" onClick={() => input.current?.click()} className={cn(button, onBand, "mr-auto")}>
+                <Upload className="h-4 w-4" aria-hidden /> {csv?.name}
+              </button>
+            )}
+            <button type="button" aria-expanded={showCosts} onClick={() => setShowCosts(!showCosts)} className={cn(button, onBand)}>
+              <Settings2 className="h-4 w-4" aria-hidden /> {o.costsButton}
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => saveBlob(new Blob(["\uFEFF" + example()], { type: "text/csv" }), o.exampleName)}
-            className="text-xs text-blue-600 hover:underline"
-          >
-            {o.downloadExample}
-          </button>
-        </div>
-      )}
+          {showCosts && costFields}
 
-      {busy && (
-        <p role="status" className="inline-flex items-center gap-2 text-sm text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden /> {o.busy}
-        </p>
-      )}
-      {error !== null && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {message(error)}
-        </div>
-      )}
+          {!plans && (
+            <div className="grid items-center gap-8 py-6 lg:grid-cols-[1.15fr_1fr] lg:py-12">
+              <p className="font-display text-6xl font-bold uppercase leading-[0.92] sm:text-7xl lg:text-8xl">
+                {o.heroTop}
+                <span className="block text-lime">{o.heroBottom}</span>
+              </p>
+              <div className="flex flex-col items-start gap-4 rounded-2xl bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
+                <FileUp className="h-9 w-9 text-brand" aria-hidden />
+                <h2 className="text-3xl font-bold">{o.title}</h2>
+                <p className="text-slate-500">{o.columns}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy || !costsValid} onClick={() => input.current?.click()} className={cn(button, "bg-brand text-white hover:bg-brand-deep")}>
+                    {o.choose}
+                  </button>
+                  <button type="button" disabled={busy || !costsValid} onClick={() => void tryExample()} className={cn(button, lime)}>
+                    {o.tryExample}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => saveBlob(new Blob(["\uFEFF" + example()], { type: "text/csv" }), o.exampleName)}
+                  className="text-sm text-brand hover:underline"
+                >
+                  {o.downloadExample}
+                </button>
+              </div>
+            </div>
+          )}
 
+          {busy && (
+            <p role="status" className="inline-flex items-center gap-2 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin text-lime" aria-hidden /> {o.busy}
+            </p>
+          )}
+          {error !== null && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {message(error)}
+            </div>
+          )}
+
+          {plans && (
+            <section>
+              <p className="font-semibold uppercase tracking-widest text-lime">{o.today}</p>
+              <h2 aria-live="polite" className="text-5xl font-bold uppercase leading-none sm:text-7xl">
+                {headline}
+              </h2>
+              {toOrder.length > 0 && missing > 0 && <p className="mt-2 text-sm text-blue-100">{o.missing(missing)}</p>}
+              <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+                {toOrder.map(({ plan, stock: units, units: order }) => (
+                  <li key={plan.name} className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl">
+                    <p className="text-lg font-semibold">{plan.name}</p>
+                    <p className="my-2 font-display text-7xl font-bold leading-none text-brand">{o.units(order)}</p>
+                    <p className="mb-4 text-sm font-medium text-rose-700">{o.stockLine(Number(units), plan.s ?? 0)}</p>
+                    {worse(plan) && <p className="mb-3 text-[13px] text-amber-700">{o.worse}</p>}
+                    <button
+                      type="button"
+                      aria-label={o.orderedFor(plan.name)}
+                      onClick={() => changeStock(plan.name, String(Number(units) + order))}
+                      className={cn(button, lime, "w-full")}
+                    >
+                      {o.ordered}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-12 pt-6 lg:px-8">
       {plans && (
         <>
-          <section>
-            <p className="text-sm text-slate-500">{o.today}</p>
-            <h2 aria-live="polite" className="text-2xl font-bold text-slate-900">
-              {headline}
-            </h2>
-            {toOrder.length > 0 && missing > 0 && <p className="text-sm text-slate-500">{o.missing(missing)}</p>}
-            <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-              {toOrder.map(({ plan, stock: units, units: order }) => (
-                <li key={plan.name} className="rounded-xl border-2 border-blue-500 bg-white p-4 shadow-sm">
-                  <p className="font-semibold text-slate-900">{plan.name}</p>
-                  <p className="my-1 text-4xl font-bold text-slate-900">{o.units(order)}</p>
-                  <p className="mb-3 text-[13px] text-rose-700">{o.stockLine(Number(units), plan.s ?? 0)}</p>
-                  {worse(plan) && <p className="mb-3 text-[13px] text-amber-700">{o.worse}</p>}
-                  <button
-                    type="button"
-                    aria-label={o.orderedFor(plan.name)}
-                    onClick={() => changeStock(plan.name, String(Number(units) + order))}
-                    className={cn(button, "w-full border border-slate-300 text-slate-700 hover:bg-slate-100")}
-                  >
-                    {o.ordered}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <section className={card}>
             <div className="flex justify-between text-xs text-slate-500">
               <span>{o.allProducts}</span>
@@ -418,10 +414,11 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
       )}
 
       {!plans && (
-        <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-xs")}>
+        <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
           {o.details}
         </button>
       )}
+      </div>
     </main>
   );
 }

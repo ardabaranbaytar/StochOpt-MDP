@@ -288,6 +288,9 @@ export const en = {
     },
   },
   orders: {
+    detailTitle: "Detailed analysis",
+    heroTop: "How much to order?",
+    heroBottom: "Know it today.",
     rounded: (n: number) => `Limits rounded to ${n} units`,
     nothingPlanned: "No product could be calculated",
     worse: "The simple rule was cheaper here in the past",

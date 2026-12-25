@@ -269,6 +269,9 @@ export const tr: Messages = {
     },
   },
   orders: {
+    detailTitle: "Ayrıntılı analiz",
+    heroTop: "Ne kadar sipariş?",
+    heroBottom: "Bugün öğren.",
     rounded: (n: number) => `Sınırlar ${n} adetlik yuvarlandı`,
     nothingPlanned: "Hiçbir ürün hesaplanamadı",
     worse: "Bu üründe geçmişte basit kural daha ucuzdu",

@@ -54,8 +54,20 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
 
   return (
     <>
-      <Header status={status} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
-      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-5 px-4 pb-12 pt-5 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-6">
+      <Header status={status} brand onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <div className="brand-scope flex w-full flex-1 flex-col bg-[#eef0fb]">
+      <div className="bg-brand pb-8 pt-6 text-white">
+        <div className="mx-auto flex w-full max-w-[1560px] flex-col gap-4 px-4 lg:px-6">
+          <button type="button" onClick={onBack} className="self-start rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">
+            {t.orders.back}
+          </button>
+          <h2 className="text-5xl font-bold uppercase leading-none sm:text-6xl">{t.orders.detailTitle}</h2>
+          <div className="text-slate-900">
+            <KpiRow result={result} />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-5 px-4 pb-12 pt-6 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-6">
         <Sidebar
           form={form}
           onChange={patch}
@@ -66,13 +78,7 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
           lastRun={lastRun}
         />
         <main className="flex min-w-0 flex-col gap-5">
-          <button type="button" onClick={onBack} className="self-start text-sm text-blue-600 hover:underline">
-            {t.orders.back}
-          </button>
-          <p className="max-w-3xl text-sm leading-relaxed text-slate-600">{t.intro}</p>
-          <KpiRow result={result} />
-
-          <section className="min-w-0 rounded-xl border border-slate-200/80 bg-white shadow-sm">
+          <section className="min-w-0 rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5">
               <Tabs items={tabs} value={tab} onChange={setTab} />
               {loading ? (
@@ -112,6 +118,7 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
           </section>
         </main>
       </div>
+      </div>
     </>
   );
 }
@@ -122,7 +129,7 @@ function Pages() {
   if (details) return <Console status={status} onBack={() => setDetails(false)} />;
   return (
     <>
-      <Header status={status} />
+      <Header status={status} brand />
       <OrdersView onDetails={() => setDetails(true)} />
     </>
   );

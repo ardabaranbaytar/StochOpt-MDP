@@ -269,6 +269,9 @@ export const de: Messages = {
     },
   },
   orders: {
+    detailTitle: "Detailanalyse",
+    heroTop: "Wie viel bestellen?",
+    heroBottom: "Heute wissen.",
     rounded: (n: number) => `Grenzen auf ${n} Stück gerundet`,
     nothingPlanned: "Kein Produkt konnte berechnet werden",
     worse: "Hier war die einfache Regel früher günstiger",
