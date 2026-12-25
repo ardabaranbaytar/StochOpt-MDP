@@ -1,4 +1,4 @@
-import { Download, FileUp, Loader2, TriangleAlert } from "lucide-react";
+import { Download, FileUp, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { describeError } from "@/i18n/describe-error";
@@ -17,6 +17,20 @@ import { cn } from "@/lib/utils";
 const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12, lead_time: 3 };
 
 const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
+const STOCK_KEY = "stochopt.stock";
+const EXAMPLE_STOCK = [60, 18, 50];
+const ghost = "text-blue-600 hover:underline";
+
+/** Stock the visitor typed, kept in this browser only. */
+function savedStock(): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(STOCK_KEY) ?? "{}");
+    return value && typeof value === "object" ? (value as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
 const button =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50";
 
@@ -27,7 +41,10 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const [costs, setCosts] = useState(DEFAULT_COSTS);
   const [csv, setCsv] = useState<{ name: string; text: string } | null>(null);
   const [plans, setPlans] = useState<ProductPlan[] | null>(null);
-  const [stock, setStock] = useState<Record<string, string>>({});
+  const [stock, setStock] = useState<Record<string, string>>(savedStock);
+  const [isExample, setIsExample] = useState(false);
+  const [showCosts, setShowCosts] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const costsValid =
@@ -53,7 +70,27 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   }
 
   async function open(file: File | undefined) {
-    if (file && costsValid) await calculate({ name: file.name, text: await file.text() });
+    if (!file || !costsValid) return;
+    setIsExample(false);
+    setStock(savedStock());
+    await calculate({ name: file.name, text: await file.text() });
+  }
+
+  async function tryExample() {
+    setIsExample(true);
+    setStock(Object.fromEntries(o.exampleProducts.map((name, i) => [name, String(EXAMPLE_STOCK[i])])));
+    await calculate({ name: o.exampleName, text: example() });
+  }
+
+  function changeStock(name: string, units: string) {
+    const next = { ...stock, [name]: units };
+    setStock(next);
+    if (isExample) return; // invented numbers must not overwrite the visitor's own
+    try {
+      localStorage.setItem(STOCK_KEY, JSON.stringify(next));
+    } catch {
+      // private browsing: the numbers simply last until the page is closed
+    }
   }
 
   const onDrop = (e: DragEvent) => {
@@ -83,48 +120,79 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
   const total = plans ? saving(plans) : null;
   const planned = plans?.filter((p) => p.error === null) ?? [];
+  const toOrder = planned
+    .map((p) => ({ plan: p, stock: stock[p.name] ?? "" }))
+    .filter((r) => r.stock !== "" && orderNow(r.plan, Number(r.stock)) > 0)
+    .map((r) => ({ ...r, units: orderNow(r.plan, Number(r.stock)) }));
+  const missing = planned.filter((p) => (stock[p.name] ?? "") === "").length;
+  const headline =
+    toOrder.length > 0 ? o.waiting(toOrder.length) : missing > 0 ? o.enterStock : o.noneToday;
+
+  const costFields = (
+    <section className={cn(card, "flex flex-wrap items-end gap-3")}>
+      {(["order_cost", "holding", "shortage", "lead_time"] as const).map((key) => (
+        <label key={key} className="flex min-w-40 flex-1 flex-col gap-1 text-[13px] font-medium text-slate-700">
+          {o.costs[key]}
+          <input
+            type="number"
+            min={0}
+            step={key === "lead_time" ? 1 : "any"}
+            value={Number.isNaN(costs[key]) ? "" : costs[key]}
+            onChange={(e) => setCosts({ ...costs, [key]: e.target.valueAsNumber })}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+        </label>
+      ))}
+      <button
+        type="button"
+        disabled={!csv || busy || !costsValid}
+        onClick={() => csv && void calculate(csv)}
+        className={cn(button, "bg-blue-600 text-white hover:bg-blue-700")}
+      >
+        {o.recalculate}
+      </button>
+    </section>
+  );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1560px] items-start gap-5 px-4 pb-12 pt-5 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-6">
-      <aside className={cn(card, "order-2 flex flex-col gap-3 lg:order-none")}>
-        {(["order_cost", "holding", "shortage", "lead_time"] as const).map((key) => (
-          <label key={key} className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">
-            {o.costs[key]}
-            <input
-              type="number"
-              min={0}
-              step={key === "lead_time" ? 1 : "any"}
-              value={Number.isNaN(costs[key]) ? "" : costs[key]}
-              onChange={(e) => setCosts({ ...costs, [key]: e.target.valueAsNumber })}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </label>
-        ))}
+    <main
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+      className="mx-auto flex w-full max-w-[1560px] flex-col gap-5 px-4 pb-12 pt-5 lg:px-6"
+    >
+      <input
+        ref={input}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        aria-label={o.choose}
+        onChange={(e) => {
+          void open(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {plans && (
+          <button type="button" onClick={() => input.current?.click()} className={cn(button, "mr-auto border border-slate-300 bg-white text-slate-700 hover:bg-slate-100")}>
+            <Upload className="h-4 w-4" aria-hidden /> {csv?.name}
+          </button>
+        )}
         <button
           type="button"
-          disabled={!csv || busy || !costsValid}
-          onClick={() => csv && void calculate(csv)}
-          className={cn(button, "bg-blue-600 text-white hover:bg-blue-700")}
+          aria-expanded={showCosts}
+          onClick={() => setShowCosts(!showCosts)}
+          className={cn(button, "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100")}
         >
-          {o.recalculate}
+          <Settings2 className="h-4 w-4" aria-hidden /> {o.costsButton}
         </button>
-        <button type="button" onClick={onDetails} className="text-left text-xs text-blue-600 hover:underline">
-          {o.details}
-        </button>
-      </aside>
+      </div>
+      {showCosts && costFields}
 
-      {/* On narrow screens: upload first, then the costs, then the results. */}
-      <main className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={onDrop}
-          className={cn(
-            "order-1 flex flex-col items-center gap-3 rounded-xl border-2 lg:order-none border-dashed border-slate-300 bg-white px-4 text-center",
-            plans ? "py-4" : "py-14",
-          )}
-        >
+      {!plans && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-14 text-center">
           <FileUp className="h-7 w-7 text-blue-600" aria-hidden />
-          <h2 className="text-lg font-bold text-slate-900">{csv ? csv.name : o.title}</h2>
+          <h2 className="text-lg font-bold text-slate-900">{o.title}</h2>
           <p className="text-sm text-slate-500">{o.columns}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <button
@@ -138,7 +206,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
             <button
               type="button"
               disabled={busy || !costsValid}
-              onClick={() => void calculate({ name: o.exampleName, text: example() })}
+              onClick={() => void tryExample()}
               className={cn(button, "border border-slate-300 text-slate-700 hover:bg-slate-100")}
             >
               {o.tryExample}
@@ -151,106 +219,160 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
           >
             {o.downloadExample}
           </button>
-          <input
-            ref={input}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            aria-label={o.choose}
-            onChange={(e) => {
-              void open(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
         </div>
+      )}
 
-        {busy && (
-          <p role="status" className="order-3 inline-flex lg:order-none items-center gap-2 text-sm text-slate-600">
-            <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden /> {o.busy}
-          </p>
-        )}
-        {error !== null && (
-          <div role="alert" className="order-3 lg:order-none flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {message(error)}
-          </div>
-        )}
+      {busy && (
+        <p role="status" className="inline-flex items-center gap-2 text-sm text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden /> {o.busy}
+        </p>
+      )}
+      {error !== null && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {message(error)}
+        </div>
+      )}
 
-        {plans && (
-          <section className={cn(card, "order-3 min-w-0 lg:order-none")}>
+      {plans && (
+        <>
+          <section>
+            <p className="text-sm text-slate-500">{o.today}</p>
+            <h2 aria-live="polite" className="text-2xl font-bold text-slate-900">
+              {headline}
+            </h2>
+            {toOrder.length > 0 && missing > 0 && <p className="text-sm text-slate-500">{o.missing(missing)}</p>}
+            <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
+              {toOrder.map(({ plan, stock: units, units: order }) => (
+                <li key={plan.name} className="rounded-xl border-2 border-blue-500 bg-white p-4 shadow-sm">
+                  <p className="font-semibold text-slate-900">{plan.name}</p>
+                  <p className="my-1 text-4xl font-bold text-slate-900">{o.units(order)}</p>
+                  <p className="mb-3 text-[13px] text-rose-700">{o.stockLine(Number(units), plan.s ?? 0)}</p>
+                  <button
+                    type="button"
+                    aria-label={o.orderedFor(plan.name)}
+                    onClick={() => changeStock(plan.name, String(Number(units) + order))}
+                    className={cn(button, "w-full border border-slate-300 text-slate-700 hover:bg-slate-100")}
+                  >
+                    {o.ordered}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={card}>
+            <div className="flex justify-between text-xs text-slate-500">
+              <span>{o.allProducts}</span>
+              <span>{o.table.stock}</span>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {plans.map((p) => {
+                const units = stock[p.name] ?? "";
+                const full = p.S && p.S > 0 ? p.S : 0;
+                const low = p.s !== null && units !== "" && Number(units) <= p.s;
+                return (
+                  <li key={p.name} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 sm:grid-cols-[minmax(90px,200px)_minmax(0,1fr)_6rem] py-3 text-sm">
+                    <span className="font-semibold text-slate-900">
+                      {p.name}
+                      {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
+                    </span>
+                    {p.error ? (
+                      <span className="col-span-2 text-amber-700">{o.productErrors[p.error]}</span>
+                    ) : (
+                      <>
+                        {p.s === null || !full ? (
+                          <span className="order-last col-span-2 text-slate-500 sm:order-none sm:col-span-1">{o.never}</span>
+                        ) : (
+                          <span aria-hidden className="relative order-last col-span-2 h-2.5 rounded-full bg-slate-100 sm:order-none sm:col-span-1">
+                            <span
+                              className={cn("block h-full rounded-full", low ? "bg-rose-500" : "bg-emerald-500")}
+                              style={{ width: `${Math.min(100, (100 * Math.max(0, Number(units))) / full)}%` }}
+                            />
+                            <span
+                              className="absolute -top-1 h-[18px] w-0.5 bg-slate-800"
+                              style={{ left: `${Math.min(100, (100 * p.s) / full)}%` }}
+                            />
+                          </span>
+                        )}
+                        <input
+                          type="number"
+                          min={0}
+                          value={units}
+                          aria-label={o.stockFor(p.name)}
+                          onChange={(e) => changeStock(p.name, e.target.value)}
+                          className="w-full rounded-lg border border-slate-300 px-2 py-1"
+                        />
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
             {total !== null && (
-              <p className="mb-3 text-sm text-slate-600">
-                <span className={cn("mr-2 text-2xl font-bold", total >= 0 ? "text-emerald-700" : "text-rose-700")}>
+              <span>
+                <strong className={total >= 0 ? "text-emerald-700" : "text-rose-700"}>
                   {total >= 0 ? o.cheaper(f.pct(total, 0)) : o.dearer(f.pct(-total, 0))}
-                </span>
+                </strong>
+                {" · "}
                 {o.stockouts(
                   planned.reduce((n, p) => n + p.simple_stockout_days, 0),
                   planned.reduce((n, p) => n + p.stockout_days, 0),
                 )}
-              </p>
+              </span>
             )}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-left text-sm [&_td]:px-2 [&_th:first-child]:pr-2">
+            <span className="flex flex-wrap items-center gap-4">
+              <button type="button" aria-expanded={showRules} onClick={() => setShowRules(!showRules)} className={ghost}>
+                {o.showRules}
+              </button>
+              <button type="button" onClick={download} className={cn(ghost, "inline-flex items-center gap-1")}>
+                <Download className="h-4 w-4" aria-hidden /> {o.download}
+              </button>
+              <button type="button" onClick={onDetails} className={ghost}>
+                {o.details}
+              </button>
+            </span>
+          </div>
+
+          {showRules && (
+            <section className={cn(card, "overflow-x-auto")}>
+              <table className="w-full min-w-[420px] text-left text-sm">
                 <thead className="text-xs text-slate-500">
                   <tr className="border-b border-slate-200">
                     <th className="py-2 font-medium">{o.table.product}</th>
                     <th className="font-medium">{o.table.rule}</th>
-                    <th className="font-medium">{o.table.stock}</th>
-                    <th className="font-medium">{o.table.order}</th>
                     <th className="text-right font-medium">{o.table.compare}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {plans.map((p) => {
-                    const units = stock[p.name] ?? "";
-                    const order = units === "" ? null : orderNow(p, Number(units));
+                  {planned.map((p) => {
                     const diff = p.simple_cost > 0 ? 1 - p.cost / p.simple_cost : 0;
                     return (
                       <tr key={p.name} className="border-b border-slate-100">
-                        <th scope="row" className="py-3 font-semibold text-slate-900">
-                          {p.name}
-                          {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
-                        </th>
-                        {p.error ? (
-                          <td colSpan={4} className="text-amber-700">
-                            {o.productErrors[p.error]}
-                          </td>
-                        ) : (
-                          <>
-                            <td>{p.s === null || p.S === null ? o.never : o.rule(p.s, p.S)}</td>
-                            <td>
-                              <input
-                                type="number"
-                                min={0}
-                                value={units}
-                                aria-label={o.stockFor(p.name)}
-                                onChange={(e) => setStock({ ...stock, [p.name]: e.target.value })}
-                                className="w-20 rounded-lg border border-slate-300 px-2 py-1"
-                              />
-                            </td>
-                            <td className={cn("font-bold", order ? "text-blue-700" : "text-slate-500")}>
-                              {order === null ? "–" : order > 0 ? o.orderUnits(order) : o.wait}
-                            </td>
-                            <td className={cn("text-right", diff >= 0 ? "text-emerald-700" : "text-rose-700")}>
-                              {diff >= 0 ? o.cheaper(f.pct(diff, 0)) : o.dearer(f.pct(-diff, 0))}
-                            </td>
-                          </>
-                        )}
+                        <th scope="row" className="py-2 pr-2 font-semibold">{p.name}</th>
+                        <td>{p.s === null || p.S === null ? o.never : o.rule(p.s, p.S)}</td>
+                        <td className={cn("text-right", diff >= 0 ? "text-emerald-700" : "text-rose-700")}>
+                          {diff >= 0 ? o.cheaper(f.pct(diff, 0)) : o.dearer(f.pct(-diff, 0))}
+                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <span>{o.footnote}</span>
-              <button type="button" onClick={download} className={cn(button, "border border-slate-300 text-slate-700 hover:bg-slate-100")}>
-                <Download className="h-4 w-4" aria-hidden /> {o.download}
-              </button>
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
+              <p className="mt-3 text-xs text-slate-500">{o.footnote}</p>
+            </section>
+          )}
+        </>
+      )}
+
+      {!plans && (
+        <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-xs")}>
+          {o.details}
+        </button>
+      )}
+    </main>
   );
 }
