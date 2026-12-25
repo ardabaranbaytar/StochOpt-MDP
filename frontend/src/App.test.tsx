@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -54,9 +54,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+// The single-product console sits behind a link on the order list screen.
+function renderDetails() {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: /Detailed analysis|Ayrıntılı analiz|Detailanalyse/ }));
+}
+
 describe("App", () => {
   it("shows header, API status and a pre-populated sample analysis", async () => {
-    render(<App />);
+    renderDetails();
     expect(screen.getByText("StochOpt Enterprise")).toBeInTheDocument();
     expect(screen.getByText("v1.1.0")).toBeInTheDocument();
     expect(screen.getByText("Smart restocking calculator")).toBeInTheDocument();
@@ -72,13 +78,13 @@ describe("App", () => {
 
   it("reports API offline when /health fails", async () => {
     fetchMock.mockImplementation(() => Promise.reject(new Error("down")));
-    render(<App />);
+    renderDetails();
     expect(await screen.findByText("Server offline")).toBeInTheDocument();
   });
 
   it("runs the analysis, sends lead_time and renders KPIs + benchmark", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     await user.clear(screen.getByLabelText(/Delivery days/));
     await user.type(screen.getByLabelText(/Delivery days/), "2");
     await user.click(screen.getByRole("button", { name: /^Calculate/ }));
@@ -102,7 +108,7 @@ describe("App", () => {
 
   it("switches between the three tabs", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     await user.click(screen.getByRole("button", { name: /^Calculate/ }));
     await waitFor(() => expect(screen.queryByText(/Example results/)).not.toBeInTheDocument());
 
@@ -120,14 +126,14 @@ describe("App", () => {
       url === "/health" ? json({}) : json({ detail: "value iteration did not converge" }, 400),
     );
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     await user.click(screen.getByRole("button", { name: /^Calculate/ }));
     expect(await screen.findByText(/did not converge/)).toBeInTheDocument();
   });
 
   it("blocks the run button on invalid input", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     await user.click(screen.getByRole("radio", { name: /Variable/ }));
     const variance = screen.getByLabelText(/Spread/);
     await user.clear(variance);
@@ -152,7 +158,7 @@ describe("App", () => {
       return json({ status: "ok" });
     });
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     const file = new File(["sales\n5\n20\n12\n"], "sales.csv", { type: "text/csv" });
     await user.upload(screen.getByLabelText("Upload daily sales as a CSV file"), file);
     await user.click(await screen.findByRole("button", { name: /Use these numbers/ }));

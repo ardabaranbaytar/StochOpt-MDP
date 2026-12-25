@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -141,3 +141,46 @@ class FitDemandRequest(BaseModel):
 
 
 FitDemandResponse = DemandFitResult
+
+
+MAX_PRODUCTS = 20
+MAX_PRODUCT_DAYS = 731
+
+
+class ProductSales(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    sales: list[Annotated[int, Field(ge=0, le=100_000)]] = Field(
+        min_length=2, max_length=MAX_PRODUCT_DAYS, description="Units sold per day, oldest first."
+    )
+
+
+class PortfolioRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    products: list[ProductSales] = Field(min_length=1, max_length=MAX_PRODUCTS)
+    order_cost: float = Field(ge=0, le=1_000_000, description="Fixed cost of one order.")
+    holding: float = Field(gt=0, le=1_000_000, description="Cost per unit held per day.")
+    shortage: float = Field(gt=0, le=1_000_000, description="Cost per unit short per day.")
+    lead_time: int = Field(default=0, ge=0, le=MAX_LEAD_TIME)
+
+
+class ProductPlanOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    error: Literal["short", "no_sales", "too_large"] | None
+    s: int | None
+    S: int | None
+    daily_mean: float
+    cost: float
+    simple_cost: float
+    stockout_days: int
+    simple_stockout_days: int
+    test_days: int
+    tempo_changed: bool
+
+
+class PortfolioResponse(BaseModel):
+    products: list[ProductPlanOut]

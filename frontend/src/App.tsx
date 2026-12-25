@@ -8,21 +8,21 @@ import { optimize, simulate } from "@/lib/api";
 import { getDemoResult } from "@/lib/demo";
 import { DEFAULT_FORM, type FormValues, toOptimizeRequest, toSimulateRequest, validateForm } from "@/lib/form";
 import type { AnalysisResult } from "@/lib/types";
-import { Header, useApiStatus } from "./components/Header";
+import { type ApiStatus, Header, useApiStatus } from "./components/Header";
+import { OrdersView } from "./components/OrdersView";
 import { PolicyTab } from "./components/PolicyTab";
 import { Sidebar } from "./components/Sidebar";
 import { KpiRow, SummaryTab } from "./components/SummaryTab";
 import { TrajectoryTab } from "./components/TrajectoryTab";
 import { TabPanel, Tabs } from "./components/ui/primitives";
 
-function Console() {
+function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) {
   const { t } = useI18n();
   const tabs = [
     { id: "summary", label: t.tabs.summary },
     { id: "policy", label: t.tabs.policy },
     { id: "trajectory", label: t.tabs.trajectory },
   ];
-  const status = useApiStatus();
   const [form, setForm] = useState<FormValues>(DEFAULT_FORM);
   const [tab, setTab] = useState("summary");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -66,6 +66,9 @@ function Console() {
           lastRun={lastRun}
         />
         <main className="flex min-w-0 flex-col gap-5">
+          <button type="button" onClick={onBack} className="self-start text-sm text-blue-600 hover:underline">
+            {t.orders.back}
+          </button>
           <p className="max-w-3xl text-sm leading-relaxed text-slate-600">{t.intro}</p>
           <KpiRow result={result} />
 
@@ -113,11 +116,23 @@ function Console() {
   );
 }
 
+function Pages() {
+  const [details, setDetails] = useState(false);
+  const status = useApiStatus();
+  if (details) return <Console status={status} onBack={() => setDetails(false)} />;
+  return (
+    <>
+      <Header status={status} />
+      <OrdersView onDetails={() => setDetails(true)} />
+    </>
+  );
+}
+
 export default function App() {
   return (
     <LocaleProvider>
       <div className="flex min-h-screen w-full flex-col bg-slate-50 text-slate-900">
-        <Console />
+        <Pages />
       </div>
     </LocaleProvider>
   );

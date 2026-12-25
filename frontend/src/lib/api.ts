@@ -1,3 +1,4 @@
+import type { OrderCosts, ProductPlan, ProductSales } from "./portfolio";
 import type {
   DemandFitResult,
   OptimizeRequest,
@@ -65,6 +66,10 @@ export const simulate = async (req: SimulateRequest): Promise<SimulateResponse> 
 
 export const fitDemand = async (sales: number[]): Promise<DemandFitResult> =>
   (await post("/api/v1/fit-demand", { sales })).json();
+
+export const planPortfolio = async (
+  req: OrderCosts & { products: ProductSales[] },
+): Promise<{ products: ProductPlan[] }> => (await post("/api/v1/portfolio", req)).json();
 
 export async function downloadReport(kind: "csv" | "pdf", req: SimulateRequest): Promise<Blob> {
   return (await post(`/api/v1/report/${kind}`, req)).blob();

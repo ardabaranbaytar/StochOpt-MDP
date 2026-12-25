@@ -17,6 +17,7 @@ from core import NegativeBinomial, Poisson
 from core.demand import DemandDistribution
 from core.forecasting import fit_demand_distribution
 from core.mdp_solver import MDPSolution, solve_mdp
+from core.portfolio import Costs, plan_product
 from dashboard.compute import run_analysis
 from dashboard.export import benchmark_csv, policy_report_pdf
 from simulation import (
@@ -36,6 +37,9 @@ from .schemas import (
     OptimizeRequest,
     OptimizeResponse,
     PolicyMetrics,
+    PortfolioRequest,
+    PortfolioResponse,
+    ProductPlanOut,
     SimulateRequest,
     SimulateResponse,
     Trajectory,
@@ -207,6 +211,21 @@ async def simulate(req: SimulateRequest, request: Request) -> SimulateResponse:
 async def fit_demand(req: FitDemandRequest) -> FitDemandResponse:
     """Fit Poisson / Negative Binomial to a daily sales history and pick the best by AIC."""
     return fit_demand_distribution(req.sales)
+
+
+def _portfolio(req: PortfolioRequest) -> PortfolioResponse:
+    costs = Costs(req.order_cost, req.holding, req.shortage, req.lead_time)
+    plans = (plan_product(p.name, p.sales, costs) for p in req.products)
+    return PortfolioResponse(products=[ProductPlanOut.model_validate(x) for x in plans])
+
+
+@app.post("/api/v1/portfolio", response_model=PortfolioResponse, tags=["orders"])
+async def portfolio(req: PortfolioRequest, request: Request) -> PortfolioResponse:
+    """Order rule per product from daily sales, with a replay on the last 30% of the days.
+
+    Nothing is stored.
+    """
+    return await _run_blocking(request, _portfolio, req)
 
 
 @app.post("/api/v1/report/csv", tags=["reports"])

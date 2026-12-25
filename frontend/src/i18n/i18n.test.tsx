@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -24,10 +24,16 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
 });
 
+// The single-product console sits behind a link on the order list screen.
+function renderDetails() {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: /Detailed analysis|Ayrıntılı analiz|Detailanalyse/ }));
+}
+
 describe("language choice", () => {
   it("starts in English and follows the flag buttons, remembering the choice", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     expect(screen.getByRole("tab", { name: en.tabs.summary })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
 
@@ -46,7 +52,7 @@ describe("language choice", () => {
 
   it("opens in the language of a ?lang= link and keeps it", () => {
     window.history.replaceState({}, "", "/?lang=de");
-    render(<App />);
+    renderDetails();
     expect(screen.getByRole("tab", { name: de.tabs.summary })).toBeInTheDocument();
     expect(localStorage.getItem("lang")).toBe("de");
   });
@@ -66,7 +72,7 @@ describe("language choice", () => {
     );
     window.history.replaceState({}, "", "/?lang=tr");
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     await user.click(screen.getByRole("button", { name: tr.settings.calculate }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(tr.errors.unreachable));
   });
@@ -74,7 +80,7 @@ describe("language choice", () => {
   it("explains an input mistake in the chosen language", async () => {
     window.history.replaceState({}, "", "/?lang=de");
     const user = userEvent.setup();
-    render(<App />);
+    renderDetails();
     const mean = screen.getByLabelText(/Ø pro Tag/);
     await user.clear(mean);
     await user.type(mean, "0");
