@@ -20,8 +20,6 @@ simpy = "*"
 fastapi = "*"
 uvicorn = "*"
 pydantic = "*"
-streamlit = "*"
-plotly = "*"
 reportlab = "^5.0.1"
 
 [tool.poetry.group.dev.dependencies]

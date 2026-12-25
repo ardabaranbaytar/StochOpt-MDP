@@ -143,6 +143,7 @@ export const tr: Messages = {
     unexpected: "Bir şeyler ters gitti.",
     unreachable: "Sunucuya ulaşılamıyor. Hizmet çalışıyor mu?",
     gateway: "Sunucu yanıt vermiyor. Lütfen biraz sonra tekrar deneyin.",
+    busy: "Sunucu şu an yoğun. Yarım dakika sonra tekrar deneyin.",
   },
 
   kpi: {

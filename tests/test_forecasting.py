@@ -5,7 +5,6 @@ from fastapi.testclient import TestClient
 from api.main import app
 from core import NegativeBinomial, Poisson
 from core.forecasting import DemandFitResult, fit_demand_distribution
-from dashboard.compute import fit_to_model_settings, parse_sales_csv
 
 
 def test_poisson_recovery():
@@ -65,24 +64,6 @@ def test_zero_variance_constant_series():
 def test_invalid_input_raises(bad):
     with pytest.raises(ValueError):
         fit_demand_distribution(bad)
-
-
-def test_fit_to_model_settings():
-    nb = fit_demand_distribution(
-        NegativeBinomial.from_mean_var(8, 24).sample(3000, np.random.default_rng(3))
-    )
-    s = fit_to_model_settings(nb)
-    assert s["kind"] == "negative_binomial" and s["var"] > s["mu"]
-    po = fit_demand_distribution([4] * 10)
-    assert fit_to_model_settings(po) == {"kind": "poisson", "mu": 4.0}
-
-
-def test_parse_sales_csv():
-    assert parse_sales_csv(b"day,sales\nmon,3\ntue,5\nwed,4\n") == [3, 5, 4]
-    assert parse_sales_csv(b"sales\n3\n5\n4\n") == [3, 5, 4]
-    assert parse_sales_csv(b"3\n5\n4\n") == [3, 5, 4]
-    with pytest.raises(ValueError):
-        parse_sales_csv(b"a,b\nx,y\nz,w\n")
 
 
 @pytest.fixture(scope="module")

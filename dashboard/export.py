@@ -1,6 +1,6 @@
 """Report export: benchmark CSV and a one-page "Executive Inventory Policy Summary" PDF.
 
-Streamlit-free so it can be unit-tested.  The PDF uses reportlab's built-in Helvetica, which has
+The PDF uses reportlab's built-in Helvetica, which has
 no Turkish glyphs, so all report text is in English.
 """
 

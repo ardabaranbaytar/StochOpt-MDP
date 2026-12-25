@@ -10,7 +10,7 @@ from functools import partial
 import anyio
 import anyio.to_thread
 import numpy as np
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from core import NegativeBinomial, Poisson
@@ -47,6 +47,8 @@ from .schemas import (
 
 # Small public servers set STOCHOPT_MAX_JOBS=1 so one visitor cannot starve the others.
 MAX_CONCURRENT_JOBS = int(os.getenv("STOCHOPT_MAX_JOBS", "4"))
+# Requests allowed to wait for a free slot; anything beyond that is turned away at once.
+MAX_WAITING_JOBS = int(os.getenv("STOCHOPT_MAX_WAITING", "4"))
 MAX_VI_ITERATIONS = 10_000  # hard cap on value-iteration sweeps per request
 
 
@@ -186,8 +188,16 @@ def _simulate(req: SimulateRequest) -> SimulateResponse:
 
 async def _run_blocking(request: Request, fn, *args):
     """Run CPU-bound work in a worker thread so the event loop stays responsive."""
-    limiter = getattr(request.app.state, "limiter", None)
-    return await anyio.to_thread.run_sync(partial(fn, *args), limiter=limiter)
+    state = request.app.state
+    pending = getattr(state, "pending", 0)
+    if pending >= MAX_CONCURRENT_JOBS + MAX_WAITING_JOBS:
+        raise HTTPException(429, "The server is busy. Try again shortly.", {"Retry-After": "30"})
+    state.pending = pending + 1
+    try:
+        limiter = getattr(state, "limiter", None)
+        return await anyio.to_thread.run_sync(partial(fn, *args), limiter=limiter)
+    finally:
+        state.pending -= 1
 
 
 @app.get("/health", tags=["meta"])

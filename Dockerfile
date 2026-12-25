@@ -33,7 +33,7 @@ COPY --chown=appuser:appuser dashboard ./dashboard
 
 USER appuser
 
-EXPOSE 8000 8501
+EXPOSE 8000
 
-# Default command serves the API; docker-compose overrides it per service.
+# Serves the API.
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

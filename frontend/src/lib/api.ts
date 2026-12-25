@@ -8,7 +8,7 @@ import type {
 } from "./types";
 
 /** Failures the app can name itself; the UI shows them in the visitor's language. */
-export type ApiErrorCode = "unreachable" | "gateway";
+export type ApiErrorCode = "unreachable" | "gateway" | "busy";
 
 export class ApiError extends Error {
   code?: ApiErrorCode;
@@ -45,7 +45,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
     const body = await res.json().catch(() => null);
     // The reverse proxy answers 502/503/504 with HTML while the API restarts or is busy.
     const gateway = body === null && [502, 503, 504].includes(res.status);
-    throw new ApiError(formatApiError(res.status, body), gateway ? "gateway" : undefined);
+    const code = res.status === 429 ? "busy" : gateway ? "gateway" : undefined;
+    throw new ApiError(formatApiError(res.status, body), code);
   }
   return res;
 }

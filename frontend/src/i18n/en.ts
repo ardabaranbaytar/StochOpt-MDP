@@ -157,6 +157,7 @@ export const en = {
     unexpected: "Something went wrong.",
     unreachable: "Cannot reach the server. Is the service running?",
     gateway: "The server is not responding. Please try again in a moment.",
+    busy: "The server is busy right now. Please try again in half a minute.",
   },
 
   kpi: {

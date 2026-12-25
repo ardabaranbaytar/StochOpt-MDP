@@ -6,7 +6,7 @@ StochOpt-MDP formulates single-item, periodic-review stochastic inventory contro
 discounted infinite-horizon MDP, solves the **Bellman equation** by a fully vectorised value iteration
 (one matrix–vector product plus a suffix-minimum per sweep), and stress-tests the resulting policy in a
 SimPy Monte Carlo environment against classical heuristics. The repository ships the solver, the
-simulator, a typed FastAPI service and a Streamlit dashboard.
+simulator, a typed FastAPI service and a React web app.
 
 *Keywords: Operations Research, Dynamic Programming, Bellman Equation, Stochastic Inventory, (s, S) Policies,
 K-convexity, Discrete-Event Simulation.*
@@ -72,20 +72,16 @@ prefix $x \le s$ and all reach the same order-up-to level. For $K = 0$ the polic
 ## Architecture
 
 ```
-┌────────────────────┐   ┌────────────────────────┐   ┌───────────────────┐   ┌──────────────────────┐
-│        core/       │   │      simulation/       │   │       api/        │   │      dashboard/      │
-│ demand.py          │──▶│ environment.py (SimPy) │──▶│ schemas.py        │──▶│ app.py (Streamlit)   │
-│   Poisson, NegBin  │   │   daily event loop,    │   │   Pydantic v2     │   │ compute.py           │
-│ cost.py            │   │   lead-time queue      │   │ main.py (FastAPI) │   │ figures.py (Plotly)  │
-│   L(y), vectorised │   │ benchmark.py           │   │   /api/v1/optimize│   │                      │
-│ mdp_solver.py      │   │   MDP / BaseStock /    │   │   /api/v1/simulate│   │  reuses api.schemas  │
-│   value iteration  │   │   StaticEOQ, CRN MC    │   │   /health         │   │  for validation      │
-└────────────────────┘   └────────────────────────┘   └───────────────────┘   └──────────────────────┘
-       exact solution         Monte Carlo validation        typed service            interactive UI
+core/        demand, cost, MDP solver, forecasting, multi-product order rules
+simulation/  SimPy environment, MDP / Base-Stock / Static EOQ, Monte Carlo benchmark
+dashboard/   analysis and CSV / PDF export used by the API
+api/         FastAPI service (typed, validated)
+frontend/    React web app
 ```
 
-Each layer only depends on the ones to its left. CPU-bound work in the API runs in worker threads
-(`anyio.to_thread`) behind a capacity limiter so the event loop stays responsive.
+CPU-bound work in the API runs in worker threads
+(`anyio.to_thread`) behind a capacity limiter so the event loop stays responsive. When the queue is full, new requests get
+**429** right away.
 
 ---
 
@@ -116,17 +112,14 @@ a day ending with net stock $\le 0$. Mean on-hand — average of $\max(x, 0)$ at
 
 ---
 
-## Dashboard
+## Web app
 
-<!-- Add screenshots to docs/assets/ with these exact names; the links below will then render. -->
-<p align="center">
-  <img src="docs/assets/dashboard_overview.png" alt="Dashboard overview: optimal (s, S) policy and value function" width="850">
-  <br><em>Optimal policy and value function <code>V*(x)</code> (tab 1)</em>
-</p>
+The start page takes a sales file (CSV: date, product, quantity) and returns an order rule per product.
+The single-product analysis below sits behind its *Detailed analysis* link.
 
 <p align="center">
   <img src="docs/assets/trajectory.png" alt="90-day inventory trajectory under the MDP policy" width="850">
-  <br><em>90-day inventory trajectory with <code>s</code>, <code>S</code> and order days marked (tab 3)</em>
+  <br><em>90-day inventory trajectory with <code>s</code>, <code>S</code> and order days marked</em>
 </p>
 
 ---
@@ -143,13 +136,13 @@ poetry run pytest -v
 # 3. REST API   ->  http://localhost:8000/docs
 poetry run uvicorn api.main:app --reload
 
-# 4. dashboard  ->  http://localhost:8501
-poetry run streamlit run dashboard/app.py
+# 4. web app   ->  http://localhost:3000
+cd frontend && npm install && npm run dev
 ```
 
 ### Docker ile Çalıştırma
 
-Docker ve Docker Compose kurulu olmalıdır. Üç servis (`api`, `dashboard`, `frontend`) aynı `stochopt-net` bridge ağı üzerinde çalışır.
+Docker ve Docker Compose kurulu olmalıdır. İki servis (`api`, `frontend`) aynı `stochopt-net` bridge ağı üzerinde çalışır.
 
 ```bash
 # 1. imajı derle ve servisleri başlat
@@ -160,7 +153,6 @@ docker compose ps
 
 # 3. erişim
 #    REST API   ->  http://localhost:8000/docs   (sağlık: http://localhost:8000/health)
-#    dashboard  ->  http://localhost:8501   (Streamlit)
 #    frontend   ->  http://localhost:3000   (React, nginx proxies /api to the API)
 
 # 4. logları izle / durdur
@@ -182,7 +174,7 @@ full guide in [quant-lab/docs/deploy.md](https://github.com/ardabaranbaytar/quan
 ### Web frontend (React)
 
 `frontend/` is a Vite + React + TypeScript app (Tailwind CSS v4, Recharts, Lucide) that talks to the
-FastAPI service. The Streamlit dashboard is unchanged.
+FastAPI service.
 
 ```bash
 poetry run uvicorn api.main:app --reload      # terminal 1: API on :8000
@@ -236,6 +228,7 @@ curl -X POST localhost:8000/api/v1/optimize -H 'content-type: application/json' 
 | :---------------------- | :--------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/v1/optimize` | Solve the MDP; returns `s`, `S`, `is_s_S_optimal`, `iterations`, `residual`, `states`, `policy`, `values`              |
 | `POST /api/v1/simulate` | Optimise, then benchmark MDP vs Base-Stock vs Static EOQ; adds `T`, `replications`, `seed`                             |
+| `POST /api/v1/portfolio` | Order rule per product (up to 20) from daily sales, with a replay on the last 30% of the days               |
 | `GET /health`           | Liveness probe                                                                                                         |
 
 Invalid parameters (`h ≤ 0`, `K < 0`, `μ ≤ 0`, Negative Binomial with `var ≤ μ`, …) return **422** with a
@@ -243,15 +236,16 @@ field-level message; domain errors raised by the solver return **400**.
 
 Request limits guard against denial of service: `max_backlog`, `capacity` ≤ 1000; `gamma` ≤ 0.995; `eps` ≥ 1e-8;
 `mu` ≤ 10 000; `T × replications` ≤ 1 000 000; value iteration is capped at 10 000 sweeps (a request that would
-exceed it returns **400** instead of running unbounded); at most 4 heavy jobs run concurrently.
+exceed it returns **400** instead of running unbounded); at most 4 heavy jobs run concurrently and 4 more may wait
+(`STOCHOPT_MAX_JOBS`, `STOCHOPT_MAX_WAITING`); beyond that the answer is **429**.
 
 ### Project layout
 
 ```
-core/         demand.py  cost.py  mdp_solver.py
+core/         demand.py  cost.py  mdp_solver.py  forecasting.py  portfolio.py
 simulation/   environment.py  benchmark.py
 api/          schemas.py  main.py
-dashboard/    app.py  compute.py  figures.py  export.py
+dashboard/    compute.py  export.py
 frontend/     Vite + React + TS web UI (Dockerfile, nginx.conf)
 tests/        test_core  test_mdp_solver  test_simulation  test_api  test_dashboard
 ```

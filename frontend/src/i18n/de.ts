@@ -143,6 +143,7 @@ export const de: Messages = {
     unexpected: "Etwas ist schiefgelaufen.",
     unreachable: "Der Server ist nicht erreichbar. Läuft der Dienst?",
     gateway: "Der Server antwortet nicht. Bitte gleich noch einmal versuchen.",
+    busy: "Der Server ist gerade ausgelastet. Bitte in einer halben Minute erneut versuchen.",
   },
 
   kpi: {
