@@ -43,7 +43,7 @@ function KpiShell({
   );
 }
 
-const BIG = "font-display text-[32px] sm:text-[44px] font-bold leading-none text-blue-600";
+const BIG = "text-[26px] sm:text-[32px] font-semibold leading-none tabular-nums text-slate-900";
 const FOOT = "text-xs text-slate-500";
 
 function ProgressBar({ start, end }: { start: number; end: number }) {

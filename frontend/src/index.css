@@ -2,10 +2,11 @@
 
 @theme {
   --font-sans: "Barlow", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
-  --color-brand: #2233c4; /* the blue band behind the header and the order cards */
-  --color-brand-deep: #17228f;
-  --color-lime: #cbf751; /* the one loud accent, always with dark text on it */
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --color-brand: #0f6656; /* the one accent: things you can press */
+  --color-brand-deep: #0a4d41;
+  --color-page: #f6f7f8;
+  --color-line: #e3e7ea;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --color-ink-950: #090a0f;
   --color-ink-900: #12151e;
@@ -22,29 +23,53 @@ html,
 body {
   overflow-y: auto;
   scroll-behavior: smooth;
-  background-color: #F8FAFC !important;
-  color: #0F172A;
+  background-color: #f6f7f8 !important;
+  color: #17202a;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: #f6f7f8;
+  color: #17202a;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2 {
-  font-family: var(--font-display);
+/* The detailed analysis speaks in Tailwind "blue"; inside this scope that is the accent. */
+.brand-scope {
+  --color-blue-50: #e7f2ef;
+  --color-blue-200: #b7d8d0;
+  --color-blue-500: #17806c;
+  --color-blue-600: #0f6656;
+  --color-blue-700: #0a4d41;
 }
 
-/* The detailed analysis speaks in Tailwind "blue"; inside this scope that is the brand blue. */
-.brand-scope {
-  --color-blue-50: #eef0fd;
-  --color-blue-200: #c3c9f5;
-  --color-blue-500: #3a4bdc;
-  --color-blue-600: #2233c4;
-  --color-blue-700: #17228f;
+/*
+  The order pages: deep bottle green with ivory text, set like a shop's order book. The palette is
+  redefined inside this scope, so "white" means a panel and the high slate numbers are light text.
+*/
+.showroom {
+  --color-white: #1f3a30;
+  --color-line: #46624f;
+  --color-brand: #f1efe6;
+  --color-brand-deep: #dcd9cc;
+  --color-slate-50: #25443a;
+  --color-slate-100: #2c4b40;
+  --color-slate-300: #5c7a68;
+  --color-slate-400: #93a99b;
+  --color-slate-500: #adc0b3;
+  --color-slate-600: #c9d6cc;
+  --color-slate-700: #e2e8e1;
+  --color-slate-900: #f7f5ee;
+  --color-rose-50: #4a2420;
+  --color-rose-700: #ffc2b5;
+  background: #14261f;
+  color: #f1efe6;
+  color-scheme: dark;
+  font-variant-numeric: lining-nums; /* the serif would otherwise drop digits below the line */
+}
+.showroom h2,
+.showroom h3 {
+  font-family: var(--font-serif);
 }
 
 .tabular {

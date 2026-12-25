@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -50,12 +50,11 @@ describe("order list", () => {
     await user.click(screen.getByRole("button", { name: "Try with sample data" }));
 
     expect(await screen.findByText("2 products need an order")).toBeInTheDocument();
-    expect(screen.getByText("167 units")).toBeInTheDocument();
-
-    // the calendar looks two weeks ahead, and a product opens its stock chart
-    expect(screen.getByText("Order calendar")).toBeInTheDocument();
-    expect(screen.getByText("Water 19 L · 167")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ayran" }));
+    const today = screen.getByRole("region", { name: "Order today" });
+    expect(within(today).getByText("167")).toBeInTheDocument();
+    // Ayran (50 left, about 10 a day, limit 13) is due within the week
+    expect(within(screen.getByRole("region", { name: "This week" })).getByText("Ayran")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Stock chart of Ayran" }));
     expect(screen.getByRole("img", { name: "Expected stock over 14 days" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "I ordered Water 19 L" }));
@@ -71,11 +70,12 @@ describe("order list", () => {
     const first = render(<App />);
     await user.upload(screen.getByLabelText("Choose file"), ownFile());
     await user.type(await screen.findByLabelText("Stock of Water 19 L"), "-60");
+    await user.tab(); // the value counts once the field is left
     expect(screen.getByLabelText("Stock of Water 19 L")).toHaveValue(60); // the minus sign is refused
     first.unmount();
 
     render(<App />);
-    expect(screen.getByText("167 units")).toBeInTheDocument();
+    expect(screen.getByText("167")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete list" }));
     expect(screen.getByText("Drop your sales file here")).toBeInTheDocument();
     expect(localStorage.getItem("stochopt.list")).toBeNull();

@@ -24,3 +24,9 @@ export function forecast(plan: ProductPlan, stock: number, days = FORECAST_DAYS)
   }
   return { levels, orders };
 }
+
+export function dayLabel(locale: string, day: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + day);
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(date);
+}

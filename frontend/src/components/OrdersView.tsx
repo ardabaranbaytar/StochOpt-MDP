@@ -1,7 +1,7 @@
-import { ChartLine, Download, FileUp, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
+import { ChartLine, Download, FileUp, Loader2, Settings2, TriangleAlert, Truck, Upload, Warehouse } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
-import { forecast } from "@/lib/forecast";
+import { dayLabel, forecast } from "@/lib/forecast";
 import { describeError } from "@/i18n/describe-error";
 import { planPortfolio, saveBlob } from "@/lib/api";
 import {
@@ -14,19 +14,18 @@ import {
   saving,
 } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
-import { OrderCalendar } from "./OrderCalendar";
 import { StockChart } from "./StockChart";
 
 const DEFAULT_COSTS: OrderCosts = { order_cost: 250, holding: 0.5, shortage: 12, lead_time: 3 };
 
-const card = "rounded-2xl bg-white p-5 shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]";
+const card = "border border-line bg-white p-4";
+const WEEK = 7;
 const STOCK_KEY = "stochopt.stock";
 const EXAMPLE_STOCK = [60, 18, 50];
 const LIST_KEY = "stochopt.list";
 const WORSE_BY = 1.02; // the rule of thumb has to win clearly before we warn
 const ghost = "font-semibold text-brand hover:underline";
-const onBand = "border border-white/30 text-white hover:bg-white/10";
-const lime = "bg-lime text-slate-900 hover:brightness-95";
+const primary = "bg-brand text-white hover:bg-brand-deep";
 
 /** Stock the visitor typed, kept in this browser only. */
 function savedStock(): Record<string, string> {
@@ -69,7 +68,7 @@ const button =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50";
 
 export function OrdersView({ onDetails }: { onDetails: () => void }) {
-  const { t, f } = useI18n();
+  const { t, f, locale } = useI18n();
   const o = t.orders;
   const input = useRef<HTMLInputElement>(null);
   const [saved] = useState(savedList);
@@ -81,6 +80,8 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const [showCosts, setShowCosts] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [charted, setCharted] = useState<string | null>(null);
+  // what is being typed; it counts only once the field is left, so a row never jumps mid-number
+  const [draft, setDraft] = useState<{ name: string; value: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const costsValid =
@@ -165,21 +166,29 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
   const total = plans ? saving(plans) : null;
   const planned = plans?.filter((p) => p.error === null) ?? [];
-  const toOrder = planned
-    .map((p) => ({ plan: p, stock: stock[p.name] ?? "" }))
-    .filter((r) => r.stock !== "" && Number(r.stock) >= 0 && orderNow(r.plan, Number(r.stock)) > 0)
-    .map((r) => ({ ...r, units: orderNow(r.plan, Number(r.stock)) }));
-  const ahead = planned
-    .filter((p) => (stock[p.name] ?? "") !== "" && Number(stock[p.name]) >= 0)
-    .map((p) => ({ name: p.name, forecast: forecast(p, Number(stock[p.name])) }));
-  const missing = planned.filter((p) => (stock[p.name] ?? "") === "").length;
+
+  // every product sits in exactly one group
+  type Group = "today" | "week" | "ok" | "blank" | "failed";
+  const rows = (plans ?? []).map((plan) => {
+    const typed = stock[plan.name] ?? "";
+    const units = typed === "" ? 0 : Number(typed);
+    const ahead = plan.error === null && typed !== "" && units >= 0 ? forecast(plan, units) : null;
+    const next = ahead?.orders.find((x) => x.day < WEEK);
+    let group: Group = "ok";
+    if (plan.error !== null) group = "failed";
+    else if (!ahead) group = "blank";
+    else if (next) group = next.day === 0 ? "today" : "week";
+    const order = group === "today" ? orderNow(plan, units) : (next?.units ?? 0);
+    return { plan, typed, units, ahead, next, group, order };
+  });
+  const count = (group: Group) => rows.filter((r) => r.group === group).length;
   let headline = o.noneToday;
   if (planned.length === 0) headline = o.nothingPlanned;
-  else if (toOrder.length > 0) headline = o.waiting(toOrder.length);
-  else if (missing > 0) headline = o.enterStock;
+  else if (count("today") > 0) headline = o.waiting(count("today"));
+  else if (count("blank") > 0) headline = o.enterStock;
 
   const costFields = (
-    <section className={cn(card, "flex flex-wrap items-end gap-3 text-slate-900")}>
+    <section className={cn(card, "flex flex-wrap items-end gap-3")}>
       {(["order_cost", "holding", "shortage", "lead_time"] as const).map((key) => (
         <label key={key} className="flex min-w-40 flex-1 flex-col gap-1 text-[13px] font-medium text-slate-700">
           {o.costs[key]}
@@ -197,7 +206,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         type="button"
         disabled={!csv || busy || !costsValid}
         onClick={() => csv && void calculate(csv, isExample)}
-        className={cn(button, "bg-brand text-white hover:bg-brand-deep")}
+        className={cn(button, primary)}
       >
         {o.recalculate}
       </button>
@@ -211,8 +220,89 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
     </div>
   );
 
+  const columns = "grid grid-cols-[minmax(0,1fr)_5.5rem_4rem] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_9rem]";
+
+  const row = (r: (typeof rows)[number]) => {
+    const p = r.plan;
+    const chart = p.error === null && r.ahead && p.s !== null;
+    return (
+      <li key={p.name} className={cn(columns, "py-3 text-sm")}>
+        <div className="min-w-0">
+          <p className="font-serif text-2xl leading-tight text-slate-900">{p.name}</p>
+          {r.group === "today" && (
+            <p className="flex items-center gap-1 text-xs font-medium text-[#ff9d8a]">
+              <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> {o.low}
+            </p>
+          )}
+          {r.group === "week" && r.next && <p className="text-xs text-slate-500">{o.due(dayLabel(locale, r.next.day))}</p>}
+          {p.error && <p className="text-xs text-slate-500">{o.productErrors[p.error]}</p>}
+          {p.error === null && p.s === null && <p className="text-xs text-slate-500">{o.never}</p>}
+          {p.tempo_changed && <p className="text-xs text-slate-500">{o.tempo}</p>}
+          {worse(p) && <p className="text-xs text-slate-500">{o.worse}</p>}
+          {(p.pack ?? 1) > 1 && <p className="text-xs text-slate-500">{o.rounded(p.pack ?? 1)}</p>}
+        </div>
+        {p.error === null && (
+          <>
+            <input
+              type="number"
+              min={0}
+              value={draft?.name === p.name ? draft.value : r.typed}
+              aria-label={o.stockFor(p.name)}
+              // stock cannot be negative: the minus sign never reaches the field
+              onKeyDown={(e) => {
+                if (e.key === "-") e.preventDefault();
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              onChange={(e) => setDraft({ name: p.name, value: e.target.value })}
+              onBlur={() => {
+                if (draft?.name !== p.name) return;
+                changeStock(p.name, draft.value);
+                setDraft(null);
+              }}
+              className="w-full border border-line bg-transparent px-2 py-1.5 text-right tabular-nums"
+            />
+            <p className={cn("text-right tabular-nums", r.order ? "font-serif text-3xl italic text-slate-900" : "text-slate-400")}>
+              {r.order || "–"}
+            </p>
+            <div className="col-span-3 flex items-center justify-end gap-3 sm:col-span-1">
+              {chart && (
+                <button
+                  type="button"
+                  aria-expanded={charted === p.name}
+                  aria-label={o.chartFor(p.name)}
+                  onClick={() => setCharted(charted === p.name ? null : p.name)}
+                  className="rounded-lg p-2 text-brand hover:bg-slate-100"
+                >
+                  <ChartLine className="h-4 w-4" aria-hidden />
+                </button>
+              )}
+              {r.group === "today" && (
+                <button
+                  type="button"
+                  aria-label={o.orderedFor(p.name)}
+                  onClick={() => changeStock(p.name, String(r.units + r.order))}
+                  className={cn(button, primary, "whitespace-nowrap px-3")}
+                >
+                  {o.ordered}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {charted === p.name && chart && (
+          <div className="col-span-full">
+            <StockChart limit={p.s ?? 0} forecast={r.ahead!} />
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const photoButton = "px-7 py-3 text-sm font-semibold uppercase tracking-[0.18em] transition-colors disabled:opacity-50";
+  const caps = "text-xs font-semibold uppercase tracking-[0.4em]";
+
   return (
-    <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col bg-[#eef0fb]">
+    <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col pb-12">
       <input
         ref={input}
         type="file"
@@ -225,167 +315,120 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         }}
       />
 
-      <div className="bg-brand pb-10 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 lg:px-8">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {plans && (
-              <button type="button" onClick={() => input.current?.click()} className={cn(button, onBand, "mr-auto")}>
-                <Upload className="h-4 w-4" aria-hidden /> {csv?.name}
-              </button>
-            )}
-            <button type="button" aria-expanded={showCosts} onClick={() => setShowCosts(!showCosts)} className={cn(button, onBand)}>
-              <Settings2 className="h-4 w-4" aria-hidden /> {o.costsButton}
-            </button>
-          </div>
-          {showCosts && costFields}
-
-          {!plans && (
-            <div className="grid items-center gap-8 py-6 lg:grid-cols-[1.15fr_1fr] lg:py-12">
-              <p className="font-display text-6xl font-bold uppercase leading-[0.92] sm:text-7xl lg:text-8xl">
-                {o.heroTop}
-                <span className="block text-lime">{o.heroBottom}</span>
-              </p>
-              <div className="flex flex-col items-start gap-4 rounded-2xl bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
-                <FileUp className="h-9 w-9 text-brand" aria-hidden />
-                <h2 className="text-3xl font-bold">{o.title}</h2>
-                <p className="text-slate-500">{o.columns}</p>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy || !costsValid} onClick={() => input.current?.click()} className={cn(button, "bg-brand text-white hover:bg-brand-deep")}>
-                    {o.choose}
-                  </button>
-                  <button type="button" disabled={busy || !costsValid} onClick={() => void tryExample()} className={cn(button, lime)}>
-                    {o.tryExample}
-                  </button>
-                </div>
-                {errorBox}
-                <button
-                  type="button"
-                  onClick={() => saveBlob(new Blob(["\uFEFF" + example()], { type: "text/csv" }), o.exampleName)}
-                  className="text-sm text-brand hover:underline"
-                >
+      {!plans ? (
+        <>
+          <section className="relative flex min-h-[78vh] flex-col items-center justify-center gap-5 bg-[url(/hero-eczane.jpg)] bg-cover bg-center px-4 py-16 text-center text-[#f7f5ee]">
+            <div aria-hidden className="absolute inset-0 bg-[#0b1a14]/65" />
+            <div className="relative flex flex-col items-center gap-5">
+              <p className={caps}>{o.welcome}</p>
+              <p className="font-serif text-7xl font-medium italic leading-none sm:text-9xl">StochOpt</p>
+              <p className={caps}>{o.book}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <button type="button" disabled={busy || !costsValid} onClick={() => input.current?.click()} className={cn(photoButton, "bg-[#f7f5ee] text-[#14261f] hover:bg-white/90")}>
+                  {o.choose}
+                </button>
+                <button type="button" disabled={busy || !costsValid} onClick={() => void tryExample()} className={cn(photoButton, "border border-[#f7f5ee]/70 text-[#f7f5ee] hover:bg-white/10")}>
+                  {o.tryExample}
+                </button>
+              </div>
+              <h2 className="text-2xl italic">{o.title}</h2>
+              <p className="text-sm text-[#f7f5ee]/80">{o.columns}</p>
+              {errorBox}
+              <div className="flex flex-wrap justify-center gap-5 text-sm underline-offset-4">
+                <button type="button" onClick={() => saveBlob(new Blob(["\uFEFF" + example()], { type: "text/csv" }), o.exampleName)} className="hover:underline">
                   {o.downloadExample}
+                </button>
+                <button type="button" aria-expanded={showCosts} onClick={() => setShowCosts(!showCosts)} className="hover:underline">
+                  {o.costsButton}
                 </button>
               </div>
             </div>
-          )}
+          </section>
+          {showCosts && <div className="mx-auto w-full max-w-[1000px] px-4 pt-6">{costFields}</div>}
 
-          {busy && (
-            <p role="status" className="inline-flex items-center gap-2 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin text-lime" aria-hidden /> {o.busy}
-            </p>
-          )}
-          {plans && errorBox}
+          <section className="grid bg-[#1f3a30] md:grid-cols-2">
+            <div className="min-h-72 bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center" role="img" aria-label={o.photoJars} />
+            <div className="flex flex-col justify-center px-8 py-16 text-center">
+              <p className="font-serif text-4xl leading-tight sm:text-5xl">
+                {o.sloganTop}
+                <span className="block italic">{o.sloganBottom}</span>
+              </p>
+            </div>
+          </section>
 
-          {plans && (
-            <section>
-              <p className="font-semibold uppercase tracking-widest text-lime">{o.today}</p>
-              <h2 aria-live="polite" className="text-5xl font-bold uppercase leading-none sm:text-7xl">
-                {headline}
-              </h2>
-              {toOrder.length > 0 && missing > 0 && <p className="mt-2 text-sm text-blue-100">{o.missing(missing)}</p>}
-              <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
-                {toOrder.map(({ plan, stock: units, units: order }) => (
-                  <li key={plan.name} className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl">
-                    <p className="text-lg font-semibold">{plan.name}</p>
-                    <p className="my-2 font-display text-7xl font-bold leading-none text-brand">{o.units(order)}</p>
-                    <p className="mb-4 text-sm font-medium text-rose-700">{o.stockLine(Number(units), plan.s ?? 0)}</p>
-                    {worse(plan) && <p className="mb-3 text-[13px] text-amber-700">{o.worse}</p>}
-                    <button
-                      type="button"
-                      aria-label={o.orderedFor(plan.name)}
-                      onClick={() => changeStock(plan.name, String(Number(units) + order))}
-                      className={cn(button, lime, "w-full")}
-                    >
-                      {o.ordered}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      </div>
+          <ul className="mx-auto grid w-full max-w-[1000px] gap-4 px-4 py-12 sm:grid-cols-3">
+            {[FileUp, Warehouse, Truck].map((Icon, i) => (
+              <li key={o.steps[i]} className="flex flex-col items-center gap-4 border border-line px-4 py-10 text-center">
+                <Icon className="h-9 w-9" strokeWidth={1} aria-hidden />
+                <span className="font-serif text-2xl">{o.steps[i]}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
+            {o.details}
+          </button>
+          <p className="mt-6 text-center text-xs text-slate-400">{o.credit} Ángel Nava, Heather McKean / Unsplash</p>
+        </>
+      ) : null}
 
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-12 pt-6 lg:px-8">
+      {plans && (
+        <section className="relative bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center px-4 py-14 text-center text-[#f7f5ee]">
+          <div aria-hidden className="absolute inset-0 bg-[#0b1a14]/70" />
+          <div className="relative flex flex-col items-center gap-4">
+            <p className={caps}>{o.book}</p>
+            <h2 aria-live="polite" className="text-4xl italic sm:text-6xl">
+              {headline}
+            </h2>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => input.current?.click()} className={cn(button, "border border-[#f7f5ee]/60 text-[#f7f5ee] hover:bg-white/10")}>
+                <Upload className="h-4 w-4" aria-hidden /> {csv?.name}
+              </button>
+              <button type="button" aria-expanded={showCosts} onClick={() => setShowCosts(!showCosts)} className={cn(button, "border border-[#f7f5ee]/60 text-[#f7f5ee] hover:bg-white/10")}>
+                <Settings2 className="h-4 w-4" aria-hidden /> {o.costsButton}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 pt-6">
+      {plans && showCosts && costFields}
+
+      {busy && (
+        <p role="status" className="inline-flex items-center gap-2 text-sm text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden /> {o.busy}
+        </p>
+      )}
+
       {plans && (
         <>
-          {ahead.length > 0 && <OrderCalendar rows={ahead} />}
+          {errorBox}
 
-          <section className={card}>
-            <div className="flex justify-between text-xs text-slate-500">
-              <span>{o.allProducts}</span>
-              <span>{o.table.stock}</span>
-            </div>
-            <ul className="divide-y divide-slate-100">
-              {plans.map((p) => {
-                const units = stock[p.name] ?? "";
-                const full = p.S && p.S > 0 ? p.S : 0;
-                const low = p.s !== null && units !== "" && Number(units) <= p.s;
-                return (
-                  <li key={p.name} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 sm:grid-cols-[minmax(90px,200px)_minmax(0,1fr)_6rem] py-3 text-sm">
-                    <span className="font-semibold text-slate-900">
-                      {p.error || units === "" || p.s === null ? (
-                        p.name
-                      ) : (
-                        <button
-                          type="button"
-                          aria-expanded={charted === p.name}
-                          onClick={() => setCharted(charted === p.name ? null : p.name)}
-                          className="inline-flex items-center gap-1.5 text-left hover:text-brand"
-                        >
-                          <ChartLine className="h-4 w-4 shrink-0 text-brand" aria-hidden />
-                          {p.name}
-                        </button>
-                      )}
-                      {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
-                      {worse(p) && <span className="block text-xs font-normal text-amber-700">{o.worse}</span>}
-                      {(p.pack ?? 1) > 1 && <span className="block text-xs font-normal text-slate-500">{o.rounded(p.pack ?? 1)}</span>}
-                    </span>
-                    {p.error ? (
-                      <span className="col-span-2 text-amber-700">{o.productErrors[p.error]}</span>
-                    ) : (
-                      <>
-                        {p.s === null || !full ? (
-                          <span className="order-last col-span-2 text-slate-500 sm:order-none sm:col-span-1">{o.never}</span>
-                        ) : (
-                          <span aria-hidden className="relative order-last col-span-2 h-2.5 rounded-full bg-slate-100 sm:order-none sm:col-span-1">
-                            <span
-                              className={cn("block h-full rounded-full", low ? "bg-rose-500" : "bg-emerald-500")}
-                              style={{ width: `${Math.min(100, (100 * Math.max(0, Number(units))) / full)}%` }}
-                            />
-                            <span
-                              className="absolute -top-1 h-[18px] w-0.5 bg-slate-800"
-                              style={{ left: `${Math.min(100, (100 * p.s) / full)}%` }}
-                            />
-                          </span>
-                        )}
-                        <input
-                          type="number"
-                          min={0}
-                          value={units}
-                          aria-label={o.stockFor(p.name)}
-                          // stock cannot be negative: the minus sign never reaches the field
-                          onKeyDown={(e) => e.key === "-" && e.preventDefault()}
-                          onChange={(e) => changeStock(p.name, e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 px-2 py-1"
-                        />
-                      </>
-                    )}
-                    {charted === p.name && p.s !== null && ahead.some((r) => r.name === p.name) && (
-                      <div className="order-last col-span-full">
-                        <StockChart limit={p.s} forecast={ahead.find((r) => r.name === p.name)!.forecast} />
+          {(["today", "week", "blank", "ok", "failed"] as const).map(
+            (group) =>
+              count(group) > 0 && (
+                <section key={group} aria-label={o.groups[group]}>
+                  <h3 className="mb-2 text-center text-3xl italic text-slate-900">
+                    {o.groups[group]} <span className="text-xl not-italic text-slate-500">{count(group)}</span>
+                  </h3>
+                  <div className="border-y border-line px-1">
+                    {group !== "failed" && (
+                      <div aria-hidden className={cn(columns, "border-b border-line py-2 text-xs text-slate-500")}>
+                        <span>{o.table.product}</span>
+                        <span className="text-right">{o.table.stock}</span>
+                        <span className="text-right">{o.table.order}</span>
                       </div>
                     )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+                    <ul className="divide-y divide-slate-100">{rows.filter((r) => r.group === group).map(row)}</ul>
+                  </div>
+                </section>
+              ),
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
             {total !== null && (
               <span>
-                <strong className={total >= 0 ? "text-emerald-700" : "text-rose-700"}>
+                <strong className="font-semibold text-slate-900">
                   {total >= 0 ? o.cheaper(f.pct(total, 0)) : o.dearer(f.pct(-total, 0))}
                 </strong>
                 {" · "}
@@ -442,11 +485,6 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         </>
       )}
 
-      {!plans && (
-        <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
-          {o.details}
-        </button>
-      )}
       </div>
     </main>
   );

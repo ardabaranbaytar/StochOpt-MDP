@@ -1,5 +1,5 @@
 export const COLORS = {
-  primary: "#2233C4", // cobalt: main policy series / actions
+  primary: "#0F6656", // cobalt: main policy series / actions
   mdp: "#059669", // emerald: S threshold / success
   threshold: "#F59E0B", // amber
   baseline: "#94A3B8", // neutral grey: benchmark series

@@ -57,42 +57,55 @@ export function StatusIndicator({ status }: { status: ApiStatus }) {
   );
 }
 
+/** The order pages' header: the name and the languages; the server is only mentioned when it is down. */
+export function PlainHeader({ status }: { status: ApiStatus }) {
+  return (
+    <header className="border-b border-line">
+      <div className="mx-auto flex min-h-16 w-full max-w-[1400px] items-center justify-between gap-3 px-4 py-2 lg:px-8">
+        <div className="flex items-center gap-3">
+          <img src="/favicon.svg" alt="" className="h-11 w-11" />
+          <h1 className="font-serif text-3xl font-semibold italic">StochOpt</h1>
+        </div>
+        <div className="flex items-center gap-4">
+          {status === "offline" && <StatusIndicator status={status} />}
+          <LanguageSwitcher />
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function Header({
   status,
   onToggleSidebar,
-  brand = false,
 }: {
-  brand?: boolean; // on the blue band of the order list
   status: ApiStatus;
   onToggleSidebar?: () => void;
 }) {
   const { t } = useI18n();
-  const link = cn(
-    "inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors",
-    brand ? "text-blue-100 hover:text-white" : "text-slate-600 hover:text-blue-600",
-  );
+  const link = "inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors text-slate-600 hover:text-blue-600";
   return (
-    <header className={cn("sticky top-0 z-30 border-b", brand ? "border-white/15 bg-brand" : "border-slate-200 bg-white")}>
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
       <div className="mx-auto flex min-h-[68px] max-w-[1560px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:px-6">
         {onToggleSidebar && (
         <button
           type="button"
           onClick={onToggleSidebar}
           aria-label={t.header.toggleSettings}
-          className={cn("rounded-lg p-1.5 lg:hidden", brand ? "text-white hover:bg-white/10" : "text-slate-500 hover:bg-slate-100")}
+          className="rounded-lg p-1.5 lg:hidden text-slate-500 hover:bg-slate-100"
         >
           <Menu className="h-5 w-5" />
         </button>
         )}
         <div className="flex items-center gap-2.5">
-          <img src="/favicon.svg" alt="" className={cn("h-8 w-8 rounded-lg", brand && "ring-2 ring-white/70")} />
-          <h1 className={cn("text-2xl font-bold tracking-tight", brand ? "text-white" : "text-slate-900")}>StochOpt Enterprise</h1>
+          <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">StochOpt Enterprise</h1>
           <span className="hidden rounded-[5px] border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 sm:inline-block">
             v1.1.0
           </span>
         </div>
         <StatusIndicator status={status} />
-        <p className={cn("hidden text-[11px] xl:block", brand ? "text-blue-100" : "text-slate-500")}>{t.header.subtitle}</p>
+        <p className="hidden text-[11px] xl:block text-slate-500">{t.header.subtitle}</p>
         <div className="ml-auto flex items-center gap-4 sm:gap-5">
           <LanguageSwitcher />
           <nav className="flex items-center gap-5" aria-label={t.header.resources}>

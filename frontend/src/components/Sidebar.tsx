@@ -220,7 +220,7 @@ export function Sidebar({
     <aside
       aria-label={t.settings.title}
       className={cn(
-        "flex-col self-stretch rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]",
+        "flex-col self-stretch rounded-xl border border-line bg-white",
         open ? "flex" : "hidden lg:flex",
       )}
     >

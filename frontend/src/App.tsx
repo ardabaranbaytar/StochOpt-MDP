@@ -8,7 +8,7 @@ import { optimize, simulate } from "@/lib/api";
 import { getDemoResult } from "@/lib/demo";
 import { DEFAULT_FORM, type FormValues, toOptimizeRequest, toSimulateRequest, validateForm } from "@/lib/form";
 import type { AnalysisResult } from "@/lib/types";
-import { type ApiStatus, Header, useApiStatus } from "./components/Header";
+import { type ApiStatus, Header, PlainHeader, useApiStatus } from "./components/Header";
 import { OrdersView } from "./components/OrdersView";
 import { PolicyTab } from "./components/PolicyTab";
 import { Sidebar } from "./components/Sidebar";
@@ -52,20 +52,16 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
 
   return (
     <>
-      <Header status={status} brand onToggleSidebar={() => setSidebarOpen((o) => !o)} />
-      <div className="brand-scope flex w-full flex-1 flex-col bg-[#eef0fb]">
-      <div className="bg-brand pb-8 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-[1560px] flex-col gap-4 px-4 lg:px-6">
-          <button type="button" onClick={onBack} className="self-start rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">
-            {t.orders.back}
-          </button>
-          <h2 className="text-5xl font-bold uppercase leading-none sm:text-6xl">{t.orders.detailTitle}</h2>
-          <div className="text-slate-900">
-            <KpiRow result={result} />
-          </div>
-        </div>
+      <Header status={status} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <div className="brand-scope flex w-full flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-4 pt-5 lg:px-8">
+        <button type="button" onClick={onBack} className="self-start text-sm font-semibold text-brand hover:underline">
+          {t.orders.back}
+        </button>
+        <h2 className="text-2xl font-semibold text-slate-900">{t.orders.detailTitle}</h2>
+        <KpiRow result={result} />
       </div>
-      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-5 px-4 pb-12 pt-6 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-6">
+      <div className="mx-auto grid w-full max-w-[1400px] items-start gap-4 px-4 pb-12 pt-4 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-8">
         <Sidebar
           form={form}
           onChange={patch}
@@ -75,7 +71,7 @@ function Console({ status, onBack }: { status: ApiStatus; onBack: () => void }) 
           open={sidebarOpen}
         />
         <main className="flex min-w-0 flex-col gap-5">
-          <section className="min-w-0 rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(23,34,143,0.45)]">
+          <section className="min-w-0 rounded-xl border border-line bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5">
               <Tabs items={tabs} value={tab} onChange={setTab} />
               {loading ? (
@@ -125,10 +121,10 @@ function Pages() {
   const status = useApiStatus();
   if (details) return <Console status={status} onBack={() => setDetails(false)} />;
   return (
-    <>
-      <Header status={status} brand />
+    <div className="showroom flex min-h-screen w-full flex-col">
+      <PlainHeader status={status} />
       <OrdersView onDetails={() => setDetails(true)} />
-    </>
+    </div>
   );
 }
 
