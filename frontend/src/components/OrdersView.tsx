@@ -319,6 +319,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                       {p.name}
                       {p.tempo_changed && <span className="block text-xs font-normal text-amber-700">{o.tempo}</span>}
                       {worse(p) && <span className="block text-xs font-normal text-amber-700">{o.worse}</span>}
+                      {(p.pack ?? 1) > 1 && <span className="block text-xs font-normal text-slate-500">{o.rounded(p.pack ?? 1)}</span>}
                     </span>
                     {p.error ? (
                       <span className="col-span-2 text-amber-700">{o.productErrors[p.error]}</span>

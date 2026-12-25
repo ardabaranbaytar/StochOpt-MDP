@@ -269,6 +269,7 @@ export const de: Messages = {
     },
   },
   orders: {
+    rounded: (n: number) => `Grenzen auf ${n} Stück gerundet`,
     nothingPlanned: "Kein Produkt konnte berechnet werden",
     worse: "Hier war die einfache Regel früher günstiger",
     forget: "Liste löschen",
@@ -317,7 +318,7 @@ export const de: Messages = {
     productErrors: {
       short: "Mindestens 30 Verkaufstage sind nötig.",
       no_sales: "Zu wenig Verkäufe für eine Berechnung.",
-      too_large: "Die Mengen sind zu groß. Zähle in Kisten oder Packungen.",
+      too_large: "Diese Mengen oder Kosten sind zu groß zum Berechnen. Zähle in Kisten.",
     },
     fileErrors: {
       columns: () => "Die erste Zeile muss die Spalten nennen: Datum, Produkt, Menge.",

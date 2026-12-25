@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -24,6 +24,8 @@ TRAIN_SHARE = 0.7
 MAX_LEVEL = 600  # cap on B and C, keeps one product to a few seconds on a small server
 GAMMA = 0.98
 EPS = 1e-3
+PACK_SIZES = (1, 10, 100, 1000)  # large sellers are planned in packs of this many units
+MIN_PACKS_PER_DAY = 2  # below this, rounding to packs would distort the sales too much
 SIMPLE_SAFETY_DAYS = 3
 SIMPLE_ORDER_DAYS = 14
 TEMPO_CHANGE = 0.25
@@ -60,6 +62,7 @@ class ProductPlan:
     simple_stockout_days: int = 0
     test_days: int = 0
     tempo_changed: bool = False
+    pack: int = 1  # s and S are multiples of this many units
 
 
 class _TooLarge(Exception):
@@ -115,7 +118,28 @@ def _replay(
 
 
 def plan_product(name: str, sales: Sequence[int], costs: Costs) -> ProductPlan:
-    x = np.asarray(sales, dtype=np.int64)
+    """Plan in single units; if the levels do not fit, plan again in larger packs."""
+    units = np.asarray(sales, dtype=np.int64)
+    for pack in PACK_SIZES:
+        if pack > 1 and units.mean() / pack < MIN_PACKS_PER_DAY:
+            break
+        per_pack = replace(costs, holding=costs.holding * pack, shortage=costs.shortage * pack)
+        plan = _plan_packs(name, np.rint(units / pack).astype(np.int64), per_pack)
+        if plan.error == "too_large":
+            continue
+        if plan.error:
+            return plan
+        return replace(
+            plan,
+            s=None if plan.s is None else plan.s * pack,
+            S=None if plan.S is None else plan.S * pack,
+            daily_mean=float(units.mean()),
+            pack=pack,
+        )
+    return ProductPlan(name, error="too_large")
+
+
+def _plan_packs(name: str, x: np.ndarray, costs: Costs) -> ProductPlan:
     if x.size < MIN_DAYS:
         return ProductPlan(name, error="short")
     cut = int(x.size * TRAIN_SHARE)

@@ -17,6 +17,7 @@ export interface ProductPlan {
   simple_stockout_days: number;
   test_days: number;
   tempo_changed: boolean;
+  pack?: number; // s and S are rounded to this many units
 }
 
 export interface OrderCosts {

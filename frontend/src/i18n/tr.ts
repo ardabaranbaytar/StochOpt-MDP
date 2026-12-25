@@ -269,6 +269,7 @@ export const tr: Messages = {
     },
   },
   orders: {
+    rounded: (n: number) => `Sınırlar ${n} adetlik yuvarlandı`,
     nothingPlanned: "Hiçbir ürün hesaplanamadı",
     worse: "Bu üründe geçmişte basit kural daha ucuzdu",
     forget: "Listeyi sil",
@@ -317,7 +318,7 @@ export const tr: Messages = {
     productErrors: {
       short: "En az 30 günlük satış gerekli.",
       no_sales: "Hesaplayacak kadar satış yok.",
-      too_large: "Adetler çok yüksek. Koli ya da paket olarak saymayı dene.",
+      too_large: "Bu adetler ya da maliyetler hesaplanamayacak kadar büyük. Koli olarak saymayı dene.",
     },
     fileErrors: {
       columns: () => "İlk satırda sütun adları olmalı: tarih, ürün, adet.",

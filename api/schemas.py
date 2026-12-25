@@ -180,6 +180,7 @@ class ProductPlanOut(BaseModel):
     simple_stockout_days: int
     test_days: int
     tempo_changed: bool
+    pack: int
 
 
 class PortfolioResponse(BaseModel):

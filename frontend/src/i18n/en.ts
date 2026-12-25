@@ -288,6 +288,7 @@ export const en = {
     },
   },
   orders: {
+    rounded: (n: number) => `Limits rounded to ${n} units`,
     nothingPlanned: "No product could be calculated",
     worse: "The simple rule was cheaper here in the past",
     forget: "Delete list",
@@ -336,7 +337,7 @@ export const en = {
     productErrors: {
       short: "At least 30 days of sales are needed.",
       no_sales: "Not enough sales to work with.",
-      too_large: "Quantities are too large. Try counting in boxes or packs.",
+      too_large: "These quantities or costs are too large to calculate. Try counting in boxes.",
     },
     fileErrors: {
       columns: () => "The first line must name the columns: date, product, quantity.",

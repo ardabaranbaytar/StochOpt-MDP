@@ -28,7 +28,19 @@ def test_plan_gives_a_rule_and_beats_the_rule_of_thumb_on_steady_sales():
 def test_problems_are_reported_per_product():
     assert plan_product("a", sales(days=10), COSTS).error == "short"
     assert plan_product("b", [0] * 60, COSTS).error == "no_sales"
-    assert plan_product("c", sales(mean=900), COSTS).error == "too_large"
+    # huge order cost on a slow seller: packs would not help, so it is still refused
+    assert plan_product("c", sales(mean=3), Costs(10**6, 0.01, 10)).error == "too_large"
+
+
+def test_large_sellers_are_planned_in_packs():
+    small = plan_product("su", sales(), COSTS)
+    bread = plan_product("ekmek", sales(mean=400), COSTS)
+    assert small.pack == 1
+    assert bread.error is None and bread.pack == 10
+    assert bread.s % 10 == 0 and bread.S % 10 == 0
+    # three days of delivery cover: the reorder point is around 1200 loaves
+    assert 1200 < bread.s < bread.S < 2000
+    assert bread.daily_mean > 390
 
 
 def test_tempo_change_is_flagged():
