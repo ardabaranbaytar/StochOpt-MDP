@@ -86,7 +86,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
   return (
     <div className="mx-auto grid w-full max-w-[1560px] items-start gap-5 px-4 pb-12 pt-5 lg:grid-cols-[302px_minmax(0,1fr)] lg:px-6">
-      <aside className={cn(card, "flex flex-col gap-3")}>
+      <aside className={cn(card, "order-2 flex flex-col gap-3 lg:order-none")}>
         {(["order_cost", "holding", "shortage", "lead_time"] as const).map((key) => (
           <label key={key} className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">
             {o.costs[key]}
@@ -113,12 +113,13 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         </button>
       </aside>
 
-      <main className="flex min-w-0 flex-col gap-5">
+      {/* On narrow screens: upload first, then the costs, then the results. */}
+      <main className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={onDrop}
           className={cn(
-            "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 text-center",
+            "order-1 flex flex-col items-center gap-3 rounded-xl border-2 lg:order-none border-dashed border-slate-300 bg-white px-4 text-center",
             plans ? "py-4" : "py-14",
           )}
         >
@@ -164,19 +165,19 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         </div>
 
         {busy && (
-          <p role="status" className="inline-flex items-center gap-2 text-sm text-slate-600">
+          <p role="status" className="order-3 inline-flex lg:order-none items-center gap-2 text-sm text-slate-600">
             <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden /> {o.busy}
           </p>
         )}
         {error !== null && (
-          <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          <div role="alert" className="order-3 lg:order-none flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             {message(error)}
           </div>
         )}
 
         {plans && (
-          <section className={card}>
+          <section className={cn(card, "order-3 min-w-0 lg:order-none")}>
             {total !== null && (
               <p className="mb-3 text-sm text-slate-600">
                 <span className={cn("mr-2 text-2xl font-bold", total >= 0 ? "text-emerald-700" : "text-rose-700")}>
