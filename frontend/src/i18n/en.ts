@@ -288,6 +288,9 @@ export const en = {
     },
   },
   orders: {
+    scrollHint: "Scroll down",
+    jarsLeft: "jars left",
+    slip: (n: number) => `Order slip: ${n} jars`,
     openingLine: "A shop story",
     skip: "Skip",
     lastChapter: "Last chapter",

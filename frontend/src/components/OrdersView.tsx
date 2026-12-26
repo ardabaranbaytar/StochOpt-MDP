@@ -1,5 +1,5 @@
-import { ChartLine, Download, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
-import { type DragEvent, useRef, useState } from "react";
+import { ChartLine, ChevronDown, Download, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
+import { type DragEvent, Fragment, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { dayLabel, forecast } from "@/lib/forecast";
 import { describeError } from "@/i18n/describe-error";
@@ -222,15 +222,31 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
     </div>
   );
 
-  const columns = "grid grid-cols-[minmax(0,1fr)_5.5rem_4rem] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_9rem]";
-
-  const row = (r: (typeof rows)[number]) => {
+  const jar = (r: (typeof rows)[number]) => {
     const p = r.plan;
     const chart = p.error === null && r.ahead && p.s !== null;
+    const full = p.S && p.S > 0 ? p.S : 0;
+    const share = (value: number) => (full ? `${Math.min(100, Math.max(0, (100 * value) / full))}%` : "0%");
     return (
-      <li key={p.name} className={cn(columns, "py-3 text-sm")}>
-        <div className="min-w-0">
+      <Fragment key={p.name}>
+        <li className="flex flex-col items-center gap-2 text-center text-sm">
           <p className="font-serif text-2xl leading-tight text-slate-900">{p.name}</p>
+
+          {/* the jar: filled with what is there, the dashed line is the reorder limit */}
+          <div aria-hidden className="flex w-28 flex-col items-center">
+            <span className="h-3.5 w-16 rounded-sm bg-[#e3cf96]" />
+            <span className="relative block h-40 w-full overflow-hidden rounded-b-2xl rounded-t-3xl border-2 border-[#f7f5ee]/70">
+              <span
+                className={cn("absolute inset-x-0 bottom-0 transition-[height] duration-700", r.group === "today" ? "bg-[#ff9d8a]" : "bg-[#e3cf96]")}
+                style={{ height: share(r.units) }}
+              />
+              {p.s !== null && full > 0 && (
+                <span className="absolute inset-x-0 border-t-2 border-dashed border-[#f7f5ee]" style={{ bottom: share(p.s) }} />
+              )}
+            </span>
+          </div>
+          <span aria-hidden className="h-2 w-full bg-[#8a6a45]" />
+
           {r.group === "today" && (
             <p className="flex items-center gap-1 text-xs font-medium text-[#ff9d8a]">
               <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> {o.low}
@@ -242,61 +258,69 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
           {p.tempo_changed && <p className="text-xs text-slate-500">{o.tempo}</p>}
           {worse(p) && <p className="text-xs text-slate-500">{o.worse}</p>}
           {(p.pack ?? 1) > 1 && <p className="text-xs text-slate-500">{o.rounded(p.pack ?? 1)}</p>}
-        </div>
-        {p.error === null && (
-          <>
-            <input
-              type="number"
-              min={0}
-              value={draft?.name === p.name ? draft.value : r.typed}
-              aria-label={o.stockFor(p.name)}
-              // stock cannot be negative: the minus sign never reaches the field
-              onKeyDown={(e) => {
-                if (e.key === "-") e.preventDefault();
-                if (e.key === "Enter") e.currentTarget.blur();
-              }}
-              onChange={(e) => setDraft({ name: p.name, value: e.target.value })}
-              onBlur={() => {
-                if (draft?.name !== p.name) return;
-                changeStock(p.name, draft.value);
-                setDraft(null);
-              }}
-              className="w-full border border-line bg-transparent px-2 py-1.5 text-right tabular-nums"
-            />
-            <p className={cn("text-right tabular-nums", r.order ? "font-serif text-3xl italic text-slate-900" : "text-slate-400")}>
-              {r.order || "–"}
+
+          {r.order > 0 && (
+            <p className="rotate-[-2deg] border border-dashed border-[#e3cf96] px-4 py-1 text-[#e3cf96]">
+              <span className="block text-[11px] uppercase tracking-[0.3em]">{o.table.order}</span>
+              <span className="font-serif text-4xl italic leading-none">{r.order}</span>
             </p>
-            <div className="col-span-3 flex items-center justify-end gap-3 sm:col-span-1">
-              {chart && (
-                <button
-                  type="button"
-                  aria-expanded={charted === p.name}
-                  aria-label={o.chartFor(p.name)}
-                  onClick={() => setCharted(charted === p.name ? null : p.name)}
-                  className="rounded-lg p-2 text-brand hover:bg-slate-100"
-                >
-                  <ChartLine className="h-4 w-4" aria-hidden />
-                </button>
-              )}
-              {r.group === "today" && (
-                <button
-                  type="button"
-                  aria-label={o.orderedFor(p.name)}
-                  onClick={() => changeStock(p.name, String(r.units + r.order))}
-                  className={cn(button, primary, "whitespace-nowrap px-3")}
-                >
-                  {o.ordered}
-                </button>
-              )}
-            </div>
-          </>
-        )}
+          )}
+
+          {p.error === null && (
+            <>
+              <label className="flex items-center gap-2 text-xs text-slate-500">
+                {o.table.stock}
+                <input
+                  type="number"
+                  min={0}
+                  value={draft?.name === p.name ? draft.value : r.typed}
+                  aria-label={o.stockFor(p.name)}
+                  // stock cannot be negative: the minus sign never reaches the field
+                  onKeyDown={(e) => {
+                    if (e.key === "-") e.preventDefault();
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onChange={(e) => setDraft({ name: p.name, value: e.target.value })}
+                  onBlur={() => {
+                    if (draft?.name !== p.name) return;
+                    changeStock(p.name, draft.value);
+                    setDraft(null);
+                  }}
+                  className="w-20 border border-line bg-transparent px-2 py-1 text-right text-sm text-slate-900 tabular-nums"
+                />
+              </label>
+              <div className="flex items-center justify-center gap-2">
+                {r.group === "today" && (
+                  <button
+                    type="button"
+                    aria-label={o.orderedFor(p.name)}
+                    onClick={() => changeStock(p.name, String(r.units + r.order))}
+                    className={cn(button, primary, "whitespace-nowrap px-3")}
+                  >
+                    {o.ordered}
+                  </button>
+                )}
+                {chart && (
+                  <button
+                    type="button"
+                    aria-expanded={charted === p.name}
+                    aria-label={o.chartFor(p.name)}
+                    onClick={() => setCharted(charted === p.name ? null : p.name)}
+                    className="p-2 text-brand hover:bg-slate-100"
+                  >
+                    <ChartLine className="h-4 w-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </li>
         {charted === p.name && chart && (
-          <div className="col-span-full">
+          <li className="col-span-full">
             <StockChart limit={p.s ?? 0} forecast={r.ahead!} />
-          </div>
+          </li>
         )}
-      </li>
+      </Fragment>
     );
   };
 
@@ -320,8 +344,13 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
       {!plans ? (
         <>
-          <section className="relative flex min-h-[78vh] flex-col items-center justify-center gap-5 bg-[url(/hero-eczane.jpg)] bg-cover bg-center px-4 py-16 text-center text-[#f7f5ee]">
+          <section className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-5 overflow-hidden px-4 py-16 text-center text-[#f7f5ee]">
+            <div aria-hidden className="slow-zoom absolute inset-0 bg-[url(/hero-eczane.jpg)] bg-cover bg-center" />
             <div aria-hidden className="absolute inset-0 bg-[#0b1a14]/65" />
+            <a href="#story" className="scroll-hint absolute bottom-5 flex flex-col items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.35em] text-[#f7f5ee]/80">
+              {o.scrollHint}
+              <ChevronDown className="h-5 w-5" aria-hidden />
+            </a>
             <div className="relative flex flex-col items-center gap-5">
               <p className={caps}>{o.welcome}</p>
               <p className="font-serif text-7xl font-medium italic leading-none sm:text-9xl">StochOpt</p>
@@ -392,7 +421,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
         </section>
       )}
 
-      <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 pt-6">
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pt-6">
       {plans && showCosts && costFields}
 
       {busy && (
@@ -412,16 +441,9 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
                   <h3 className="mb-2 text-center text-3xl italic text-slate-900">
                     {o.groups[group]} <span className="text-xl not-italic text-slate-500">{count(group)}</span>
                   </h3>
-                  <div className="border-y border-line px-1">
-                    {group !== "failed" && (
-                      <div aria-hidden className={cn(columns, "border-b border-line py-2 text-xs text-slate-500")}>
-                        <span>{o.table.product}</span>
-                        <span className="text-right">{o.table.stock}</span>
-                        <span className="text-right">{o.table.order}</span>
-                      </div>
-                    )}
-                    <ul className="divide-y divide-slate-100">{rows.filter((r) => r.group === group).map(row)}</ul>
-                  </div>
+                  <ul className="flex flex-wrap items-start justify-center gap-x-4 gap-y-10 border-t border-line pt-6 sm:gap-x-6 [&>li]:w-[9.5rem] sm:[&>li]:w-40 [&>li.col-span-full]:!w-full">
+                    {rows.filter((r) => r.group === group).map(jar)}
+                  </ul>
                 </section>
               ),
           )}

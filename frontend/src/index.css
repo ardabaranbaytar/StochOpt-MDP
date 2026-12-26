@@ -79,6 +79,28 @@ body {
   font-family: var(--font-serif);
 }
 
+/* The order pages are dark from edge to edge, scrollbar included. */
+html:has(.showroom) {
+  background: #14261f !important;
+  scrollbar-color: #46624f #14261f;
+}
+html:has(.showroom) body {
+  background: #14261f;
+}
+
+/* The photograph drifts closer, like a camera; the hint below it breathes. */
+@media (prefers-reduced-motion: no-preference) {
+  .slow-zoom { animation: slow-zoom 24s ease-out both; }
+  .scroll-hint { animation: breathe 2.4s ease-in-out infinite; }
+}
+@keyframes slow-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+@keyframes breathe {
+  50% { transform: translateY(6px); }
+}
+
 /* Opening titles: the line, then the name, then the black lifts off the photograph. */
 .opening { animation: opening-lift 2.9s ease forwards; }
 .opening-line { animation: opening-in 0.8s ease 0.1s both; }

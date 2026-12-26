@@ -269,6 +269,9 @@ export const tr: Messages = {
     },
   },
   orders: {
+    scrollHint: "Aşağı kaydır",
+    jarsLeft: "kavanoz kaldı",
+    slip: (n: number) => `Sipariş fişi: ${n} kavanoz`,
     openingLine: "Bir dükkân hikâyesi",
     skip: "Geç",
     lastChapter: "Son bölüm",

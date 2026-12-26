@@ -269,6 +269,9 @@ export const de: Messages = {
     },
   },
   orders: {
+    scrollHint: "Nach unten",
+    jarsLeft: "Gläser übrig",
+    slip: (n: number) => `Bestellzettel: ${n} Gläser`,
     openingLine: "Eine Ladengeschichte",
     skip: "Überspringen",
     lastChapter: "Letztes Kapitel",

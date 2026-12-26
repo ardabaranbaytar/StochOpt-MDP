@@ -29,7 +29,7 @@ export function ShelfStory() {
 
   const low = scene === LIMIT_SCENE;
   return (
-    <section className={cn("transition-colors duration-700", low ? "bg-[#3a201c]" : "bg-[#1f3a30]")}>
+    <section id="story" className={cn("transition-colors duration-700", low ? "bg-[#3a201c]" : "bg-[#1f3a30]")}>
       <div className="mx-auto w-full max-w-[1100px] gap-x-12 px-4 lg:grid lg:grid-cols-[1.1fr_1fr]">
         <div
           className={cn(
@@ -37,6 +37,10 @@ export function ShelfStory() {
             low ? "bg-[#3a201c]" : "bg-[#1f3a30]",
           )}
         >
+          <p aria-hidden className="mb-4 flex items-baseline gap-3 font-serif">
+            <span className="text-6xl italic leading-none sm:text-8xl">{FULL[scene]}</span>
+            <span className="text-xl text-[#f7f5ee]/80">{t.orders.jarsLeft}</span>
+          </p>
           <div aria-hidden className="grid grid-cols-6 gap-x-3 gap-y-5 border-b-8 border-[#8a6a45] pb-2">
             {Array.from({ length: JARS }, (_, i) => (
               <div key={i} className="flex flex-col items-center">
@@ -50,6 +54,16 @@ export function ShelfStory() {
               </div>
             ))}
           </div>
+          {/* the order slip appears when the limit is reached; its space is always kept */}
+          <p
+            aria-hidden
+            className={cn(
+              "mt-5 self-start border border-dashed border-[#e3cf96] px-4 py-2 font-serif text-2xl italic text-[#e3cf96] transition-all duration-500",
+              low ? "translate-y-0 -rotate-2 opacity-100" : "translate-y-3 opacity-0",
+            )}
+          >
+            {t.orders.slip(JARS - FULL[LIMIT_SCENE])}
+          </p>
         </div>
         <ol>
           {scenes.map((s, i) => (
