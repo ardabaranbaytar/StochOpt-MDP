@@ -88,6 +88,20 @@ html:has(.showroom) body {
   background: #14261f;
 }
 
+/* The opening page comes to rest on a whole scene, one scene per push of the wheel or finger. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.snap-story) {
+    scroll-snap-type: y mandatory;
+  }
+  .snap-story [data-snap] {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .snap-story [data-snap="end"] {
+    scroll-snap-align: end;
+  }
+}
+
 /* The photograph drifts closer, like a camera; the hint below it breathes. */
 @media (prefers-reduced-motion: no-preference) {
   .slow-zoom { animation: slow-zoom 24s ease-out both; }

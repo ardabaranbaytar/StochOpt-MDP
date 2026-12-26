@@ -61,12 +61,12 @@ export function StatusIndicator({ status }: { status: ApiStatus }) {
 export function PlainHeader({ status }: { status: ApiStatus }) {
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex min-h-16 w-full max-w-[1400px] items-center justify-between gap-3 px-4 py-2 lg:px-8">
+      <div className="mx-auto flex min-h-16 w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-2 lg:px-8">
         <div className="flex items-center gap-3">
           <img src="/favicon.svg" alt="" className="h-11 w-11" />
           <h1 className="font-serif text-3xl font-semibold italic">StochOpt</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-4">
           {status === "offline" && <StatusIndicator status={status} />}
           <LanguageSwitcher />
         </div>

@@ -328,7 +328,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
   const caps = "text-xs font-semibold uppercase tracking-[0.4em]";
 
   return (
-    <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="flex w-full flex-1 flex-col pb-12">
+    <main onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className={cn("flex w-full flex-1 flex-col", plans ? "pb-12" : "snap-story")}>
       <Opening />
       <input
         ref={input}
@@ -344,7 +344,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
       {!plans ? (
         <>
-          <section className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-5 overflow-hidden px-4 py-16 text-center text-[#f7f5ee]">
+          <section data-snap className="relative flex min-h-[calc(100vh-4rem)] scroll-mt-16 flex-col items-center justify-center gap-5 overflow-hidden px-4 py-16 text-center text-[#f7f5ee]">
             <div aria-hidden className="slow-zoom absolute inset-0 bg-[url(/hero-eczane.jpg)] bg-cover bg-center" />
             <div aria-hidden className="absolute inset-0 bg-[#0b1a14]/65" />
             <a href="#story" className="scroll-hint absolute bottom-5 flex flex-col items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.35em] text-[#f7f5ee]/80">
@@ -380,7 +380,7 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
 
           <ShelfStory />
 
-          <section className="grid md:grid-cols-2">
+          <section data-snap className="grid md:grid-cols-2">
             <div className="min-h-80 bg-[url(/raf-kavanoz.jpg)] bg-cover bg-center" role="img" aria-label={o.photoJars} />
             <div className="flex flex-col items-center justify-center gap-6 bg-[#1f3a30] px-8 py-16 text-center">
               <p className="font-serif text-4xl leading-tight sm:text-5xl">
@@ -393,11 +393,13 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
             </div>
           </section>
 
-          <p className="py-8 text-center text-xs font-semibold uppercase tracking-[0.4em] text-slate-400">{o.lastChapter}</p>
-          <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
-            {o.details}
-          </button>
-          <p className="mt-6 text-center text-xs text-slate-400">{o.credit} Ángel Nava, Heather McKean / Unsplash</p>
+          <div data-snap="end" className="flex flex-col pb-12">
+            <p className="py-8 text-center text-xs font-semibold uppercase tracking-[0.4em] text-slate-400">{o.lastChapter}</p>
+            <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
+              {o.details}
+            </button>
+            <p className="mt-6 text-center text-xs text-slate-400">{o.credit} Ángel Nava, Heather McKean / Unsplash</p>
+          </div>
         </>
       ) : null}
 
