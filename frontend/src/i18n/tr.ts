@@ -287,7 +287,6 @@ export const tr: Messages = {
     sloganTop: "Rafın boşalmadan,",
     sloganBottom: "deponu doldurmadan.",
     photoJars: "Ahşap rafta dizili cam kavanozlar",
-    credit: "Fotoğraflar:",
     low: "Stok az",
     due: (date: string) => `${date} (tahmini)`,
     chartFor: (name: string) => `${name} stok grafiği`,
@@ -317,7 +316,7 @@ export const tr: Messages = {
     downloadExample: "Örnek dosyayı indir",
     busy: "Hesaplanıyor…",
     recalculate: "Yeniden hesapla",
-    details: "Ayrıntılı analiz (tek ürün)",
+    details: "Ayrıntılı analiz",
     back: "← Sipariş listeme dön",
     costs: {
       order_cost: "Bir siparişin masrafı",

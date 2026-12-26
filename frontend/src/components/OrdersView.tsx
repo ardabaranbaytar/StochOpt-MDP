@@ -1,4 +1,4 @@
-import { ChartLine, ChevronDown, Download, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
+import { ArrowRight, ChartLine, ChevronDown, Download, Loader2, Settings2, TriangleAlert, Upload } from "lucide-react";
 import { type DragEvent, Fragment, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { dayLabel, forecast } from "@/lib/forecast";
@@ -393,12 +393,15 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
             </div>
           </section>
 
-          <div data-snap="end" className="flex flex-col pb-12">
-            <p className="py-8 text-center text-xs font-semibold uppercase tracking-[0.4em] text-slate-400">{o.lastChapter}</p>
-            <button type="button" onClick={onDetails} className={cn(ghost, "self-center text-sm")}>
+          <div data-snap="end" className="flex justify-center px-4 pb-24 pt-14">
+            <button
+              type="button"
+              onClick={onDetails}
+              className="group flex cursor-pointer items-center gap-4 rounded-sm bg-[#e3cf96] px-10 py-5 text-base font-semibold uppercase tracking-[0.22em] text-[#14261f] shadow-[0_6px_0_#8a6a45] transition-all hover:-translate-y-0.5 hover:bg-[#f0dfae] hover:shadow-[0_8px_0_#8a6a45] active:translate-y-1 active:shadow-[0_2px_0_#8a6a45]"
+            >
               {o.details}
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden />
             </button>
-            <p className="mt-6 text-center text-xs text-slate-400">{o.credit} Ángel Nava, Heather McKean / Unsplash</p>
           </div>
         </>
       ) : null}

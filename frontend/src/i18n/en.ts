@@ -306,7 +306,6 @@ export const en = {
     sloganTop: "Before the shelf runs empty,",
     sloganBottom: "without filling the store.",
     photoJars: "Glass jars lined up on a wooden shelf",
-    credit: "Photos:",
     low: "Stock is low",
     due: (date: string) => `${date} (estimate)`,
     chartFor: (name: string) => `Stock chart of ${name}`,
@@ -336,7 +335,7 @@ export const en = {
     downloadExample: "Download a sample file",
     busy: "Calculating…",
     recalculate: "Recalculate",
-    details: "Detailed analysis (single product)",
+    details: "Detailed analysis",
     back: "← Back to my order list",
     costs: {
       order_cost: "Cost of one order",

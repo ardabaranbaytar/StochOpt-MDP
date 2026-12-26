@@ -287,7 +287,6 @@ export const de: Messages = {
     sloganTop: "Bevor das Regal leer ist,",
     sloganBottom: "ohne das Lager zu füllen.",
     photoJars: "Gläser in einer Reihe auf einem Holzregal",
-    credit: "Fotos:",
     low: "Bestand niedrig",
     due: (date: string) => `${date} (Schätzung)`,
     chartFor: (name: string) => `Bestandsverlauf ${name}`,
@@ -317,7 +316,7 @@ export const de: Messages = {
     downloadExample: "Beispieldatei herunterladen",
     busy: "Wird berechnet…",
     recalculate: "Neu berechnen",
-    details: "Detailanalyse (ein Produkt)",
+    details: "Detailanalyse",
     back: "← Zurück zu meiner Bestellliste",
     costs: {
       order_cost: "Kosten je Bestellung",
