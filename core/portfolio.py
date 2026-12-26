@@ -99,7 +99,7 @@ def _solve(demand: DemandDistribution, costs: Costs) -> Rule:
     )
     if sol.s is None or sol.S is None:
         # ordering never pays off with these costs
-        return Rule("never", -10**9, 0)
+        return Rule("never", -(10**9), 0)
     return Rule("optimal", sol.s, sol.S)
 
 
