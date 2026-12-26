@@ -352,7 +352,6 @@ export function OrdersView({ onDetails }: { onDetails: () => void }) {
               <ChevronDown className="h-5 w-5" aria-hidden />
             </a>
             <div className="relative flex flex-col items-center gap-5">
-              <p className={caps}>{o.welcome}</p>
               <p className="font-serif text-7xl font-medium italic leading-none sm:text-9xl">StochOpt</p>
               <p className={caps}>{o.book}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">

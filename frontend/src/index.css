@@ -115,10 +115,9 @@ html:has(.showroom) body {
   50% { transform: translateY(6px); }
 }
 
-/* Opening titles: the line, then the name, then the black lifts off the photograph. */
+/* Opening titles: the name, then the black lifts off the photograph. */
 .opening { animation: opening-lift 2.9s ease forwards; }
-.opening-line { animation: opening-in 0.8s ease 0.1s both; }
-.opening-title { animation: opening-in 1s ease 0.8s both; }
+.opening-title { animation: opening-in 1s ease 0.2s both; }
 @keyframes opening-in {
   from { opacity: 0; transform: translateY(12px); letter-spacing: 0.08em; }
   to { opacity: 1; transform: none; }
